@@ -1,8 +1,7 @@
 package Vista;
 
+import ArchivoManager.BotonesDespieces;
 import javax.swing.*;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -10,49 +9,50 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import Modelo.Despieces;
+import java.awt.Color;
+import java.awt.Font;
 import java.util.Map;
 
 public class bañosExternas extends javax.swing.JInternalFrame {
     private DefaultListModel<String> listModel;
     private ArrayList<Despieces> modules;
-    //private HashMap<String, HashMap<String, Integer>> cantidadesPorModulo;
     private ArrayList<Integer> cant;
     
-    /*
-    Esto tal vez se borra, para la proxima que el codigo este funcional
-    
-    private class ModuleEntry {
-        String modulo;          
-        int ancho, altura, profundidad;
-        List<String> descripciones;  // Lista de descripciones seleccionadas
-        String grosor, color;  
-        HashMap<String, Integer> cantidades;        
+    BotonesDespieces botonDespiece = new BotonesDespieces();
 
-        public ModuleEntry(String modulo, int ancho, int altura, int profundidad, List<String> descripciones, String grosor, String color) {
-            this.modulo = modulo;
-            this.ancho = ancho;
-            this.altura = altura;
-            this.profundidad = profundidad;
-            this.descripciones = descripciones;
-            this.grosor = grosor;
-            this.color = color;
-        }
-    }*/
 
     public bañosExternas() {
         initComponents();
         
+        txt_ancho.setBackground(new Color(0, 0, 0, 0));
+        txt_altura.setBackground(new Color(0, 0, 0, 0));
+        txt_profundidad.setBackground(new Color(0, 0, 0, 0));
+        txt_color.setBackground(new Color(0, 0, 0, 0));
+        cbx_nomModulo.setBackground(new Color(0, 0, 0, 0));
+        
+        aplicarPlaceholder(txt_ancho, "222...");
+        aplicarPlaceholder(txt_altura, "540...");
+        aplicarPlaceholder(txt_profundidad, "100...");
+        aplicarPlaceholder(txt_color, "Alaska...");
+        
+        btn_crearExcel.setText(null);
+        btn_crearExcel.setOpaque(false); // No relleno opaco
+        btn_crearExcel.setContentAreaFilled(false); // No fondo
+        btn_crearExcel.setBorderPainted(false); // Sin borde
+        btn_crearExcel.setFocusPainted(false);
+        
+        SwingUtilities.invokeLater(() -> getRootPane().requestFocusInWindow());
+        
         modules = new ArrayList<>();
-        //cantidadesPorModulo = new HashMap<>();
-
-       // Inicializar el modelo del JList
+        
+        // Inicializar el modelo del JList
         listModel = new DefaultListModel<>();
         listOpciones.setModel(listModel);
         cant = new ArrayList<>();
-
-        listModel.addElement("Seleccione una opción");
         
-        // Permitir seleccionar/deseleccionar con un solo clic
+        listModel.addElement("Seleccione una opción");
+
+        // Permitir seleccionar/deseleccionar con un solo clic y capturar cantidad
         listOpciones.setSelectionModel(new DefaultListSelectionModel() {
             @Override
             public void setSelectionInterval(int index0, int index1) {
@@ -70,24 +70,60 @@ public class bañosExternas extends javax.swing.JInternalFrame {
                 }
             }
         });
+
         // Agregar listener para actualizar la lista cuando se escribe en el campo de texto
         ((JTextField) cbx_nomModulo.getEditor().getEditorComponent()).getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
                 actualizarLista();
             }
-
             @Override
             public void removeUpdate(DocumentEvent e) {
                 actualizarLista();
             }
-
             @Override
             public void changedUpdate(DocumentEvent e) {
                 actualizarLista();
             }
         });
     }
+    
+    private void aplicarPlaceholder(javax.swing.JTextField campo, String textoPlaceholder) {
+        Color placeholderColor = new Color(200, 200, 200); // Gris clarito
+
+        // Fuentes
+        Font fontNormal = campo.getFont().deriveFont(Font.PLAIN); // Fuente normal
+        Font fontBold = campo.getFont().deriveFont(Font.BOLD);    // Fuente en negrita
+
+        // Se coloca el placeholder inicialmente
+        campo.setText(textoPlaceholder);
+        campo.setForeground(placeholderColor);
+        campo.setFont(fontNormal); // Aplica fuente sin negrita
+
+        //Se agrega un FocusListener para reaccionar cuando el campo recibe o pierde el click del usuario
+        campo.addFocusListener(new java.awt.event.FocusAdapter() {
+            
+            //Metodo para que cuando el usuario hace click en él
+            @Override
+            public void focusGained(java.awt.event.FocusEvent evt) {
+                if (campo.getText().equals(textoPlaceholder)) {
+                    campo.setText(""); //borra el placeholder
+                    campo.setForeground(Color.BLACK); // Color normal
+                    campo.setFont(fontBold);
+                }
+            }
+            
+            //Método para que cuando el usuario hace clic en otro lugar)
+            @Override
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                if (campo.getText().isEmpty()) { //si no se escribe nada
+                    campo.setText(textoPlaceholder); //se vuelve a poner el texto del placeholder
+                    campo.setForeground(placeholderColor); //y cambia el color a gris
+                }
+            }
+        });        
+    }
+
     
     private HashMap<String, Integer> ingresarCantidades(List<String> descripciones) {
     HashMap<String, Integer> cantidades = new HashMap<>();
@@ -188,113 +224,7 @@ public class bañosExternas extends javax.swing.JInternalFrame {
         }
     }
     
-    private void generarCSV() {
-        String archivoCSV = "Medidas_BañosExterior.csv";
-        int item = 1;
-        char letra = 'A';
-        try (FileWriter writer = new FileWriter(archivoCSV)) {
-            writer.append("Medidas en mm; Cantos a Tapetear; Modulo; Detalles de pieza; Detalles de Tapeta; Color Tapeta\n");
-            writer.append("ITEM; Largo mm; Ancho mm; Cant; L; L; A; A; Modulo; DESCRIPCION PZ; Tapeta Grosor; Color Tapeta\n");
-
-            // Recorrer la lista de módulos usando bucles tradicionales
-            for (Despieces me: modules) {
-                boolean primeraFilaModulo = true;
-
-                for (String descripcion : me.getDescripcion()) {
-                    
-                    int largoModulo = 0;
-                    int anchoModulo = 0;
-                    String modName = me.getModulo();
-                    //Los if's & else's para calcular las medidas del despiece de los muebles 
-                    if (modName.toLowerCase().matches("modulo\\s*\\d*p.*")) {        
-                        if (descripcion.equalsIgnoreCase("puerta")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho()-3;
-                        } if (descripcion.equalsIgnoreCase("puertas")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho()-6)/2;
-                        }else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = me.getProfundidad()+20;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } 
-                    }
-
-
-                    if (modName.toLowerCase().matches(".*\\d*\\s*modulo\\s*\\d*gav.*")) {        
-                        if (descripcion.equalsIgnoreCase("Frente de gaveta sup")) {
-                            largoModulo = me.getAncho()-3;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("frente de gaveta inf")) {
-                            largoModulo = me.getAncho()-3;
-                            anchoModulo = 0;
-                        }else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = me.getProfundidad()+20;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } 
-                    }
-
-                    if (modName.toLowerCase().matches(".*\\d*\\s*estantes\\s*\\d*flotantes.*")) {        
-                        if (descripcion.equalsIgnoreCase("Puertas")) {
-                            largoModulo = 0;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = 0;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo =  0;
-                            anchoModulo = 0;
-                        }
-                    }
-                    if(modName.toLowerCase().matches(".*\\d*\\s*nicho decorativo.*")){
-                        if(descripcion.equalsIgnoreCase("Piso")){
-                            largoModulo = me.getAncho();
-                            anchoModulo = me.getProfundidad();
-                        } else if (descripcion.equalsIgnoreCase("Laterales")){
-                            largoModulo = me.getAltura()-18;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Estante movil")){
-                            largoModulo = me.getAncho()-38;
-                            anchoModulo = me.getProfundidad()-20;
-                        } else if (descripcion.equalsIgnoreCase("Respaldo")){
-                            largoModulo = me.getAncho()-36;
-                            anchoModulo = me.getAltura()-36;
-                        } else if (descripcion.equalsIgnoreCase("Refuerzo")){
-                            largoModulo = me.getAncho()-36;
-                            anchoModulo = 80;
-                        }
-                    }
-
-                    int cantidad = me.getCantidades().getOrDefault(descripcion, 0); // Obtener la cantidad directamente de la propiedad 'cantidades' del módulo
-                    String letraModulo = String.valueOf(letra);
-                    String descripcionLetra = letraModulo +". "+  descripcion;
-                    String moduloLetra = primeraFilaModulo  ? (letraModulo + ". " + modName): "";
-                    writer.append(item + ";")
-                          .append(largoModulo + ";")
-                          .append(anchoModulo + ";")
-                          .append(cantidad + ";")
-                          .append("x;x;x;x;")
-                          .append(moduloLetra + ";")
-                          .append(descripcionLetra + ";")
-                          .append(me.getGrosor() + ";")
-                          .append(me.getColor())
-                          .append("\n");
-                    item++; 
-                    primeraFilaModulo = false;
-                }
-                letra++;
-            }
-            writer.flush();
-            JOptionPane.showMessageDialog(this, "El archivo CSV ha sido creado con éxito: " + archivoCSV);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "Error al escribir el archivo CSV: " + e.getMessage());
-        }
-    }
+    
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -539,7 +469,7 @@ public class bañosExternas extends javax.swing.JInternalFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
-        generarCSV();
+        botonDespiece.bañosExternasCSV(modules);
     }//GEN-LAST:event_btn_crearExcelActionPerformed
 
     private void btn_agregarModuloActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_agregarModuloActionPerformed

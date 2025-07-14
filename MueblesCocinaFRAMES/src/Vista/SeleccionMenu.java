@@ -16,6 +16,7 @@ import javax.swing.JOptionPane;
 
 public class SeleccionMenu extends javax.swing.JFrame {
 
+    TestExcel ex = new TestExcel();
     private javax.swing.JPopupMenu popupMenuDespieces;
     private javax.swing.JMenu submenuCocina;
     private javax.swing.JMenu submenuBaños;
@@ -108,6 +109,7 @@ public class SeleccionMenu extends javax.swing.JFrame {
         jbtn_bañoExterior = new javax.swing.JRadioButton();
         jbtn_closetInterior = new javax.swing.JRadioButton();
         jpn_panelPresupuesto = new javax.swing.JPanel();
+        jButton1 = new javax.swing.JButton();
         jMenuBar1 = new javax.swing.JMenuBar();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -311,15 +313,28 @@ public class SeleccionMenu extends javax.swing.JFrame {
 
         jpn_panelPresupuesto.setBackground(new java.awt.Color(48, 48, 45));
 
+        jButton1.setText("TestExcel");
+        jButton1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton1ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jpn_panelPresupuestoLayout = new javax.swing.GroupLayout(jpn_panelPresupuesto);
         jpn_panelPresupuesto.setLayout(jpn_panelPresupuestoLayout);
         jpn_panelPresupuestoLayout.setHorizontalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 181, Short.MAX_VALUE)
+            .addGroup(jpn_panelPresupuestoLayout.createSequentialGroup()
+                .addGap(51, 51, 51)
+                .addComponent(jButton1)
+                .addContainerGap(55, Short.MAX_VALUE))
         );
         jpn_panelPresupuestoLayout.setVerticalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 764, Short.MAX_VALUE)
+            .addGroup(jpn_panelPresupuestoLayout.createSequentialGroup()
+                .addGap(147, 147, 147)
+                .addComponent(jButton1)
+                .addContainerGap(594, Short.MAX_VALUE))
         );
 
         dkp_principal.setLayer(jPanel1, javax.swing.JLayeredPane.DEFAULT_LAYER);
@@ -338,7 +353,7 @@ public class SeleccionMenu extends javax.swing.JFrame {
                 .addComponent(jpn_panelDespieces, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jpn_panelPresupuesto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 470, Short.MAX_VALUE))
+                .addGap(0, 466, Short.MAX_VALUE))
         );
         dkp_principalLayout.setVerticalGroup(
             dkp_principalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -555,6 +570,14 @@ public class SeleccionMenu extends javax.swing.JFrame {
         
     }//GEN-LAST:event_btn_presupuestoActionPerformed
 
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+
+        TestExceeel test = new TestExceeel();
+        dkp_principal.add(test);
+        test.show();
+        dkp_principal.setSize(this.getSize());
+    }//GEN-LAST:event_jButton1ActionPerformed
+
     
     public static void main(String args[]) {
         
@@ -580,6 +603,7 @@ public class SeleccionMenu extends javax.swing.JFrame {
     private javax.swing.JButton btn_menu;
     private javax.swing.JButton btn_presupuesto;
     private javax.swing.JDesktopPane dkp_principal;
+    private javax.swing.JButton jButton1;
     private javax.swing.JMenuBar jMenuBar1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPopupMenu jPopupMenu1;

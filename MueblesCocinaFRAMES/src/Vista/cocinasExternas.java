@@ -5,8 +5,6 @@ import Modelo.Despieces;
 import java.awt.Color;
 import java.awt.Font;
 import javax.swing.*;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -538,7 +536,7 @@ public class cocinasExternas extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btn_agregarModuloActionPerformed
 
     private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
-        botonDespiece.cocinasInternasCSV(modules);
+        botonDespiece.cocinasExternasCSV(modules);
     }//GEN-LAST:event_btn_crearExcelActionPerformed
 
 
