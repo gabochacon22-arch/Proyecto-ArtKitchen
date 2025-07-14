@@ -1,0 +1,581 @@
+package Vista;
+
+import Modelo.Despieces;
+import javax.swing.*;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+public class bañosInternas extends javax.swing.JInternalFrame {
+    private DefaultListModel<String> listModel;
+    private ArrayList<Despieces> modules;
+    //private HashMap<String, HashMap<String, Integer>> cantidadesPorModulo;
+    private ArrayList<Integer> cant;
+    
+    /*private class ModuleEntry {
+        String modulo;          
+        int ancho, altura, profundidad;
+        List<String> descripciones;  // Lista de descripciones seleccionadas
+        String grosor, color;  
+        HashMap<String, Integer> cantidades;        
+
+        public ModuleEntry(String modulo, int ancho, int altura, int profundidad, List<String> descripciones, String grosor, String color) {
+            this.modulo = modulo;
+            this.ancho = ancho;
+            this.altura = altura;
+            this.profundidad = profundidad;
+            this.descripciones = descripciones;
+            this.grosor = grosor;
+            this.color = color;
+        }
+    } */
+
+    public bañosInternas() {
+        initComponents();
+        
+        modules = new ArrayList<>();
+       // cantidadesPorModulo = new HashMap<>();
+
+       // Inicializar el modelo del JList
+        listModel = new DefaultListModel<>();
+        listOpciones.setModel(listModel);
+        cant = new ArrayList<>();
+
+        listModel.addElement("Seleccione una opción");
+        
+        // Permitir seleccionar/deseleccionar con un solo clic
+        listOpciones.setSelectionModel(new DefaultListSelectionModel() {
+            @Override
+            public void setSelectionInterval(int index0, int index1) {
+                if (isSelectedIndex(index0)) {
+                    removeSelectionInterval(index0, index1);
+                } else {
+                    try {
+                        while (index0 >= cant.size()) {
+                            cant.add(0);
+                        }
+                        addSelectionInterval(index0, index1);
+                    } catch (NumberFormatException ex) {
+                        JOptionPane.showMessageDialog(null, "Ingrese un número válido.");
+                    }
+                }
+            }
+        });
+        // Agregar listener para actualizar la lista cuando se escribe en el campo de texto
+        ((JTextField) cbx_nomModulo.getEditor().getEditorComponent()).getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                actualizarLista();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                actualizarLista();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                actualizarLista();
+            }
+        });
+    }
+    
+    private HashMap<String, Integer> ingresarCantidades(List<String> descripciones) {
+    HashMap<String, Integer> cantidades = new HashMap<>();
+
+        for (String descripcion : descripciones) {
+            boolean cantidadValida = false;
+            int cantidad = 0;
+
+            while (!cantidadValida) {
+                String input = JOptionPane.showInputDialog("Ingrese la cantidad para: " + descripcion);
+                if (input == null) return null; // Cancelar la acción si el usuario presiona "Cancelar"
+                try {
+                    cantidad = Integer.parseInt(input);
+                    if (cantidad > 0) {
+                        cantidadValida = true;
+                        cantidades.put(descripcion, cantidad);
+                    } else {
+                        JOptionPane.showMessageDialog(null, "Ingrese un número mayor que 0.");
+                    }
+                } catch (NumberFormatException e) {
+                    JOptionPane.showMessageDialog(null, "Ingrese un número válido.");
+                }
+            }
+        }
+        return cantidades;
+    }
+    
+    private void actualizarLista(){
+        String texto = cbx_nomModulo.getEditor().getItem().toString().toLowerCase().trim();
+        listModel.clear();
+        
+        if(texto.toLowerCase().matches("modulo\\s*\\d*p.*")){
+            listModel.addElement("Piso");
+            listModel.addElement("Laterales");
+            listModel.addElement("Refuerzos");
+            listModel.addElement("Estante movil");
+            
+        } else if (texto.toLowerCase().matches(".*\\d*\\s*modulos\\s*\\d*p.*")){
+            listModel.addElement("Puertas");
+            listModel.addElement("Filler");
+            listModel.addElement("Decorativo");
+        
+        } else if (texto.toLowerCase().matches("modulo\\s*\\d*gav.*")){
+            listModel.addElement("Piso");
+            listModel.addElement("Laterales");
+            listModel.addElement("Refuerzos");
+            listModel.addElement("Estante movil");
+            listModel.addElement("Fondo de gaveta oc");
+            listModel.addElement("Fondo de gaveta pirzul");
+            listModel.addElement("Lateral de gaveta");
+            listModel.addElement("F/A");
+            listModel.addElement("F/A cortado");
+        
+        } else if (texto.toLowerCase().contains("estantes flotantes")){
+            listModel.addElement("Puertas");
+            listModel.addElement("Filler");
+            listModel.addElement("Decorativo");
+        
+        } else {
+            listModel.addElement("No hay coincidencia");
+        }        
+    }
+    
+    
+     private void agregarModulo() {
+        try {
+            String modulo = cbx_nomModulo.getEditor().getItem().toString().trim();
+            int ancho = Integer.parseInt(txt_ancho.getText().trim());
+            int altura = Integer.parseInt(txt_altura.getText().trim());
+            int profundidad = Integer.parseInt(txt_profundidad.getText().trim());
+            String color = txt_color.getText().trim();
+            String grosor = cbx_grosor.getSelectedItem().toString();
+            List<String> opcionesSeleccionadas = listOpciones.getSelectedValuesList();
+            int riel = 0;
+
+            if (modulo.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "El nombre del módulo es obligatorio.");
+                return;
+            }
+            if (opcionesSeleccionadas.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Seleccione al menos una descripción.");
+                return;
+            }
+            if (modules.size() >= 20) {
+                JOptionPane.showMessageDialog(this, "Se ha alcanzado el máximo de 20 módulos.");
+                return;
+            }
+            //Esto es para que salga la ventana de cantidad
+            Map<String, Integer> cantidades = ingresarCantidades(opcionesSeleccionadas);
+            if (cantidades == null) return;
+            
+            Despieces despiece = new Despieces(modulo, grosor, color, ancho, altura, profundidad, riel, opcionesSeleccionadas, cantidades);
+            despiece.setCantidades(cantidades); // Asignar las cantidades al módulo
+            modules.add(despiece);
+          
+            JOptionPane.showMessageDialog(this, "Módulo agregado. Total módulos: " + modules.size());
+            txt_ancho.setText("");
+            txt_altura.setText("");
+            txt_profundidad.setText("");
+            listOpciones.clearSelection();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Ingrese valores numéricos válidos para las medidas.");
+        }
+    }
+    
+    
+    private void generarCSV() {
+        String archivoCSV = "Medidas_BañosInterior.csv";
+        int item = 1;
+        char letra = 'A';
+        try (FileWriter writer = new FileWriter(archivoCSV)) {
+            writer.append("Medidas en mm; Cantos a Tapetear; Modulo; Detalles de pieza; Detalles de Tapeta; Color Tapeta\n");
+            writer.append("ITEM; Largo mm; Ancho mm; Cant; L; L; A; A; Modulo; DESCRIPCION PZ; Tapeta Grosor; Color Tapeta\n");
+
+            for (Despieces me: modules){
+                boolean primeraFilaModulo = true;
+                
+                for(String descripcion : me.getDescripcion()){
+                
+                    int largoModulo = 0;
+                    int anchoModulo = 0;
+                    String modName = me.getModulo();
+
+                    // Aplicar fórmulas según el patrón del nombre del módulo y la descripción
+                    if (modName.toLowerCase().matches("modulo\\s*\\d*p.*")) {
+                        if (descripcion.equalsIgnoreCase("Piso")) {
+                            largoModulo = me.getAncho();
+                            anchoModulo = me.getProfundidad();
+                        } else if (descripcion.equalsIgnoreCase("Laterales")) {
+                            largoModulo = me.getAltura() - 18;
+                            anchoModulo = me.getProfundidad();
+                        } else if (descripcion.equalsIgnoreCase("Refuerzos")) {
+                            largoModulo = me.getAncho() - 36;
+                            anchoModulo = 100;
+                        } else if (descripcion.equalsIgnoreCase("Estante movil")) {
+                            largoModulo = me.getAncho() - 36;
+                            anchoModulo = me.getProfundidad() - 5;
+                        }
+                    }
+                    if (modName.toLowerCase().matches(".*\\d*\\s*modulos\\s*\\d*p.*")) {
+                        if (descripcion.equalsIgnoreCase("Puertas")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        } else if (descripcion.equalsIgnoreCase("Filler")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        }
+                    }
+                    if (modName.toLowerCase().matches("modulo\\s*\\d*gav.*")) {
+                        if (descripcion.equalsIgnoreCase("Piso")) {
+                            largoModulo = me.getAncho();
+                            anchoModulo = me.getProfundidad();
+                        } else if (descripcion.equalsIgnoreCase("Laterales")) {
+                            largoModulo = me.getAltura() - 18;
+                            anchoModulo = me.getProfundidad();
+                        } else if (descripcion.equalsIgnoreCase("Refuerzos")) {
+                            largoModulo = me.getAncho() - 36;
+                            anchoModulo = 100;
+                        } else if (descripcion.equalsIgnoreCase("estante movil")) {
+                            largoModulo = me.getAncho() - 36;
+                            anchoModulo = me.getProfundidad() - 5;
+                        } else if (descripcion.contains("fondo de gaveta oc")) {
+                            largoModulo = 0;
+                            anchoModulo = me.getAncho() - 36 - 12 - 36;
+                        } else if (descripcion.contains("fondo de gaveta pirzul")) {
+                            largoModulo = me.getAncho() - 36 - 75;
+                            anchoModulo = 493;
+                        } else if (descripcion.contains("lateral de gaveta")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        } else if (descripcion.contains("F/A")) {
+                            largoModulo = me.getAncho() - 12 - 36;
+                            anchoModulo = 0;
+                        } else if (descripcion.contains("F/A cortado")) {
+                            largoModulo = me.getAncho() - 12 - 36;
+                            anchoModulo = 0;
+                        }
+                    }
+                    if (modName.toLowerCase().contains("estantes flotantes")) {
+                        if (descripcion.equalsIgnoreCase("Puertas")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        } else if (descripcion.equalsIgnoreCase("Filler")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
+                            largoModulo = 0;
+                            anchoModulo = 0;
+                        }
+                    }
+
+                    int cantidad = me.getCantidades().getOrDefault(descripcion, 0); // Obtener la cantidad directamente de la propiedad 'cantidades' del módulo
+                    String letraModulo = String.valueOf(letra);
+                    String descripcionLetra = letraModulo + ". " + descripcion;
+                    String moduloLetra = primeraFilaModulo ? (letraModulo + ". " + modName) : "";
+                    
+                    writer.append(item + ";")
+                          .append(largoModulo + ";")
+                          .append(anchoModulo + ";")
+                          .append(cantidad + ";")
+                          .append("x;x;x;x;")
+                          .append(moduloLetra + ";")
+                          .append(descripcionLetra + "." + ";")
+                          .append(me.getGrosor() + ";")
+                          .append(me.getColor())
+                          .append("\n");
+                    item++;
+                    primeraFilaModulo = false;
+                }
+                letra++;
+            }
+            writer.flush();
+            JOptionPane.showMessageDialog(this, "El archivo CSV ha sido creado con éxito: " + archivoCSV);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Error al escribir el archivo CSV: " + e.getMessage());
+        }
+    }
+
+    
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel() {
+            private java.awt.Image image;
+
+            {
+                try {
+                    // Cargar la imagen desde la URL
+                    image = javax.imageio.ImageIO.read(new java.net.URL("https://img.freepik.com/fotos-premium/fondo-interior-bano-moderno-borroso-abstracto_43963-2521.jpg"));
+                } catch (java.io.IOException e) {
+                    e.printStackTrace();
+                }
+            }
+
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                super.paintComponent(g);
+                if (image != null) {
+                    // Dibujar la imagen escalada para llenar todo el JPanel
+                    g.drawImage(image, 0, 0, getWidth(), getHeight(), this);
+                }
+            }
+        };
+        ;
+
+        // Code of sub-components - not shown here
+
+        // Layout setup code - not shown here
+
+        // Code adding the component to the parent container - not shown here
+        ;
+        btn_crearExcel = new javax.swing.JButton();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        cbx_grosor = new javax.swing.JComboBox<>();
+        jLabel4 = new javax.swing.JLabel();
+        txt_color = new javax.swing.JTextField();
+        jLabel5 = new javax.swing.JLabel();
+        txt_ancho = new javax.swing.JTextField();
+        jLabel6 = new javax.swing.JLabel();
+        txt_altura = new javax.swing.JTextField();
+        jLabel7 = new javax.swing.JLabel();
+        txt_profundidad = new javax.swing.JTextField();
+        jLabel8 = new javax.swing.JLabel();
+        jScrollPane3 = new javax.swing.JScrollPane();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        listOpciones = new javax.swing.JList<>();
+        btn_agregarModulo = new javax.swing.JButton();
+        cbx_nomModulo = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
+        jLabel10 = new javax.swing.JLabel();
+
+        setClosable(true);
+        setIconifiable(true);
+        setMaximizable(true);
+        setResizable(true);
+        setTitle("Medidas Interior de Baños");
+
+        btn_crearExcel.setFont(new java.awt.Font("Segoe UI", 3, 24)); // NOI18N
+        btn_crearExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/excel icono.png"))); // NOI18N
+        btn_crearExcel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_crearExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btn_crearExcelActionPerformed(evt);
+            }
+        });
+
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel2.setText("Nombre del módulo:");
+
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel3.setText("Grosor de la tapeta:");
+
+        cbx_grosor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Delgada", "Gruesa" }));
+        cbx_grosor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel4.setText("Color de la tapeta:");
+
+        jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel5.setText("Ancho del mueble (mm):");
+
+        jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel6.setText("Altura del mueble (mm):");
+
+        jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel7.setText("Profunidad del mueble (mm):");
+
+        jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel8.setText("Descripción PZ");
+
+        listOpciones.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jScrollPane2.setViewportView(listOpciones);
+
+        jScrollPane3.setViewportView(jScrollPane2);
+
+        btn_agregarModulo.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        btn_agregarModulo.setText("Añadir modulo extra");
+        btn_agregarModulo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btn_agregarModuloActionPerformed(evt);
+            }
+        });
+
+        cbx_nomModulo.setEditable(true);
+        cbx_nomModulo.setMaximumRowCount(13);
+        cbx_nomModulo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "-----------------E-----------------", "Estantes Flotantes", "-----------------M-----------------", "Modulo Gav", "Modulo P", "Modulos P" }));
+        cbx_nomModulo.setBorder(javax.swing.BorderFactory.createMatteBorder(1, 1, 1, 1, new java.awt.Color(153, 51, 0)));
+        cbx_nomModulo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        cbx_nomModulo.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                cbx_nomModuloItemStateChanged(evt);
+            }
+        });
+
+        jLabel1.setText("*Los valores en 0, se calculan");
+
+        jLabel10.setText("manualmente en el excel");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(243, 243, 243)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(8, 8, 8)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jLabel5)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(txt_ancho, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jLabel6)
+                                .addGap(8, 8, 8)
+                                .addComponent(txt_altura, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jLabel7)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(txt_profundidad, javax.swing.GroupLayout.PREFERRED_SIZE, 135, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jLabel2)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(cbx_nomModulo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addComponent(btn_agregarModulo))
+                .addGap(54, 54, 54)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel10)
+                    .addComponent(jLabel1)
+                    .addComponent(btn_crearExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 210, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jLabel8)
+                            .addGap(41, 41, 41))
+                        .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 207, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(txt_color, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabel4)
+                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(jLabel3)
+                                    .addGroup(jPanel1Layout.createSequentialGroup()
+                                        .addComponent(cbx_grosor, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(38, 38, 38))))
+                            .addGap(5, 5, 5))))
+                .addContainerGap(253, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel2)
+                            .addComponent(cbx_nomModulo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel5)
+                            .addComponent(txt_ancho, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel6)
+                            .addComponent(txt_altura, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel7)
+                            .addComponent(txt_profundidad, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addComponent(btn_agregarModulo, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addComponent(jLabel8)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
+                        .addComponent(jLabel3)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cbx_grosor, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel4)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(txt_color, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btn_crearExcel, javax.swing.GroupLayout.PREFERRED_SIZE, 192, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel10)
+                .addContainerGap(90, Short.MAX_VALUE))
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
+        generarCSV();
+    }//GEN-LAST:event_btn_crearExcelActionPerformed
+
+    private void btn_agregarModuloActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_agregarModuloActionPerformed
+        agregarModulo();
+    }//GEN-LAST:event_btn_agregarModuloActionPerformed
+
+    private void cbx_nomModuloItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_cbx_nomModuloItemStateChanged
+        if (evt.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
+            String seleccionado = (String) cbx_nomModulo.getSelectedItem();
+
+            // Si el usuario selecciona un encabezado se anula la selección
+            if (seleccionado != null && seleccionado.startsWith("-----") || seleccionado.startsWith("Seleccione")) {
+                SwingUtilities.invokeLater(() -> cbx_nomModulo.setSelectedIndex(-1));
+                UIManager.getLookAndFeel().provideErrorFeedback(cbx_nomModulo); // Sonido de error opcional
+            }
+        }
+    }//GEN-LAST:event_cbx_nomModuloItemStateChanged
+
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btn_agregarModulo;
+    private javax.swing.JButton btn_crearExcel;
+    private javax.swing.JComboBox<String> cbx_grosor;
+    private javax.swing.JComboBox<String> cbx_nomModulo;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JScrollPane jScrollPane3;
+    private javax.swing.JList<String> listOpciones;
+    private javax.swing.JTextField txt_altura;
+    private javax.swing.JTextField txt_ancho;
+    private javax.swing.JTextField txt_color;
+    private javax.swing.JTextField txt_profundidad;
+    // End of variables declaration//GEN-END:variables
+}
