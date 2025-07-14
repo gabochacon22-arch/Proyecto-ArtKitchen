@@ -1,6 +1,9 @@
 package Vista;
 
+import ArchivoManager.BotonesDespieces;
 import Modelo.Despieces;
+import java.awt.Color;
+import java.awt.Font;
 import javax.swing.*;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -13,41 +16,42 @@ import javax.swing.event.DocumentListener;
 public class cocinasExternas extends javax.swing.JInternalFrame {
     private DefaultListModel<String> listModel;
     private ArrayList<Despieces> modules;
-    //private HashMap<String, HashMap<String, Integer>> cantidadesPorModulo;
     private ArrayList<Integer> cant;
     
-   /* private class ModuleEntry{
-        String modulo;
-        int ancho, altura, profundidad;
-        List<String> descripciones;
-        String grosor, color;
-        HashMap<String, Integer> cantidades;
-        
-        public ModuleEntry(String modulo, int ancho, int altura, int profundidad, List<String> descripciones, String grosor, String color){
-            this.modulo = modulo;
-            this.ancho = ancho;
-            this.altura = altura;
-            this.profundidad = profundidad;
-            this.descripciones = descripciones;
-            this.grosor = grosor;
-            this.color = color;
-        }
-    }*/
-    
+    BotonesDespieces botonDespiece = new BotonesDespieces();
+
     public cocinasExternas() {
         initComponents();
+  
+        txt_ancho.setBackground(new Color(0, 0, 0, 0));
+        txt_altura.setBackground(new Color(0, 0, 0, 0));
+        txt_profundidad.setBackground(new Color(0, 0, 0, 0));
+        txt_color.setBackground(new Color(0, 0, 0, 0));
+        cbx_nomModulo.setBackground(new Color(0, 0, 0, 0));
+        
+        aplicarPlaceholder(txt_ancho, "222...");
+        aplicarPlaceholder(txt_altura, "540...");
+        aplicarPlaceholder(txt_profundidad, "100...");
+        aplicarPlaceholder(txt_color, "Alaska...");
+        
+        btn_crearExcel.setText(null);
+        btn_crearExcel.setOpaque(false); // No relleno opaco
+        btn_crearExcel.setContentAreaFilled(false); // No fondo
+        btn_crearExcel.setBorderPainted(false); // Sin borde
+        btn_crearExcel.setFocusPainted(false);
+        
+        SwingUtilities.invokeLater(() -> getRootPane().requestFocusInWindow());
         
         modules = new ArrayList<>();
-        //cantidadesPorModulo = new HashMap<>();
-
-       // Inicializar el modelo del JList
+        
+        // Inicializar el modelo del JList
         listModel = new DefaultListModel<>();
         listOpciones.setModel(listModel);
         cant = new ArrayList<>();
         
         listModel.addElement("Seleccione una opción");
-        
-        // Permitir seleccionar/deseleccionar con un solo clic
+
+        // Permitir seleccionar/deseleccionar con un solo clic y capturar cantidad
         listOpciones.setSelectionModel(new DefaultListSelectionModel() {
             @Override
             public void setSelectionInterval(int index0, int index1) {
@@ -65,23 +69,58 @@ public class cocinasExternas extends javax.swing.JInternalFrame {
                 }
             }
         });
+
         // Agregar listener para actualizar la lista cuando se escribe en el campo de texto
         ((JTextField) cbx_nomModulo.getEditor().getEditorComponent()).getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
                 actualizarLista();
             }
-
             @Override
             public void removeUpdate(DocumentEvent e) {
                 actualizarLista();
             }
-
             @Override
             public void changedUpdate(DocumentEvent e) {
                 actualizarLista();
             }
         });
+    }
+    
+    private void aplicarPlaceholder(javax.swing.JTextField campo, String textoPlaceholder) {
+        Color placeholderColor = new Color(200, 200, 200); // Gris clarito
+
+        // Fuentes
+        Font fontNormal = campo.getFont().deriveFont(Font.PLAIN); // Fuente normal
+        Font fontBold = campo.getFont().deriveFont(Font.BOLD);    // Fuente en negrita
+
+        // Se coloca el placeholder inicialmente
+        campo.setText(textoPlaceholder);
+        campo.setForeground(placeholderColor);
+        campo.setFont(fontNormal); // Aplica fuente sin negrita
+
+        //Se agrega un FocusListener para reaccionar cuando el campo recibe o pierde el click del usuario
+        campo.addFocusListener(new java.awt.event.FocusAdapter() {
+            
+            //Metodo para que cuando el usuario hace click en él
+            @Override
+            public void focusGained(java.awt.event.FocusEvent evt) {
+                if (campo.getText().equals(textoPlaceholder)) {
+                    campo.setText(""); //borra el placeholder
+                    campo.setForeground(Color.BLACK); // Color normal
+                    campo.setFont(fontBold);
+                }
+            }
+            
+            //Método para que cuando el usuario hace clic en otro lugar)
+            @Override
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                if (campo.getText().isEmpty()) { //si no se escribe nada
+                    campo.setText(textoPlaceholder); //se vuelve a poner el texto del placeholder
+                    campo.setForeground(placeholderColor); //y cambia el color a gris
+                }
+            }
+        });        
     }
     
     private HashMap<String, Integer> ingresarCantidades(List<String> descripciones) {
@@ -245,278 +284,8 @@ public class cocinasExternas extends javax.swing.JInternalFrame {
         }
     }
     
-    private void generarCSV() {
-        // Nombre del archivo CSV
-        String archivoCSV = "Medidas_CocinaExterior.csv";
-        int item = 1;
-        char letra = 'A';
-       
-        try (FileWriter writer = new FileWriter(archivoCSV)) {
-            writer.append("Medidas en mm; Cantos a Tapetear; Modulo; Detalles de pieza; Detalles de Tapeta; Color Tapeta\n");
-            writer.append("ITEM; Largo mm; Ancho mm; Cant; L; L; A; A; Modulo; DESCRIPCION PZ; Tapeta Grosor; Color Tapeta\n");
-            for (Despieces me: modules){
-                boolean primeraFilaModulo = true;
-            
-                for(String descripcion : me.getDescripcion()){
-                    
-                    int largoModulo = 0;
-                    int anchoModulo = 0;
-                    String modName = me.getModulo();
-                    
-                    //Los if's & else's para calcular las medidas del despiece de los muebles 
-                    if (modName.toLowerCase().matches("modulo\\s*\\d*p.*")) {        
-                        if (descripcion.equalsIgnoreCase("Puertas")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho() - 6) / 2;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura() + 100;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura() + 100; 
-                            anchoModulo = me.getProfundidad() + 20;
-                        }
-                    }
-                    if (modName.toLowerCase().matches("modulo\\s*\\d*gav.*")) {        
-                        if (descripcion.equalsIgnoreCase("Frente de gaveta superior")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho() -3;
-                        } else if (descripcion.equalsIgnoreCase("Frente de gaveta inferior")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho() -3;
-                        } else if (descripcion.equalsIgnoreCase("Frente de gaveta interno")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho() -36-6;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura() + 100;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura() + 100; 
-                            anchoModulo = me.getProfundidad() + 20;
-                        }
-                    }
-                    if (modName.toLowerCase().matches(".*\\d*\\s*aereo\\s*\\d*p.*")) {
-                        if (descripcion.equalsIgnoreCase("Puertas")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho() - 6) / 2;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura(); 
-                            anchoModulo = me.getProfundidad() + 20;
-                        }
-                    }
-
-                    if (modName.toLowerCase().contains("torre de hornos")) {   
-                        if (descripcion.equalsIgnoreCase("Puertas")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho() - 6) / 2;
-                        } else if (descripcion.equalsIgnoreCase("Frente de gaveta")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho()-3;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura() + 100;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura() + 100; 
-                            anchoModulo = me.getProfundidad() + 20;
-                        }
-                     }
-
-                    if (modName.toLowerCase().contains("modulo refri")) {
-                        if(descripcion.equalsIgnoreCase("Puertas")){
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho() - 6) / 2;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura() + 100;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura() + 100; 
-                            anchoModulo = me.getProfundidad() + 20;
-                        }
-                    }
-
-
-                    if(modName.toLowerCase().matches( ".*\\d*\\s*alacena\\s*\\d*gav.*")){
-                        if(descripcion.equalsIgnoreCase("Puerta")){
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho() - 6) / 2;
-                        } else  if(descripcion.equalsIgnoreCase("Puertas inferiores")){
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho()-6)/2;
-                        } else if (descripcion.equalsIgnoreCase("Puertas inferior")){
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho()-3;   
-                        } else if(descripcion.equalsIgnoreCase("Puertas superiores")){
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho()-6)/2;
-                        } else if (descripcion.equalsIgnoreCase("Puertas superior")){
-                            largoModulo = 0;
-                            anchoModulo =  me.getAncho()-3;
-                        } else if (descripcion.equalsIgnoreCase("Frente de gaveta interno")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho() -36-6;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura() + 100;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura() + 100; 
-                            anchoModulo = me.getProfundidad() + 20;
-                        } 
-                    }
-
-                    //Mismas medidas de modulo puertas
-                    if(modName.toLowerCase().contains("modulo esquinero")){
-                        if (descripcion.equalsIgnoreCase("Puerta")) {
-                            largoModulo = 0;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Frente falso")) {
-                            largoModulo = 0 ;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = 0;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAncho() - 36;
-                            anchoModulo = me.getProfundidad() - 5;
-                        }   
-                    }
-                    //estante fijo con gola
-                    if(modName.toLowerCase().contains("aereo hk_xs")){
-                        if (descripcion.equalsIgnoreCase("Puerta")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho()-6)/2;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = me.getProfundidad() +20;
-                        } 
-                    }
-                    //estante fijo con gola
-                    if(modName.toLowerCase().contains("aereo hf")){
-                        if (descripcion.equalsIgnoreCase("Puerta")) {
-                            largoModulo = 0;
-                            anchoModulo = (me.getAncho()-6)/2;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = me.getProfundidad() +20;
-                        }  
-                    }
-                    //mismo de gavetas
-                    if(modName.toLowerCase().contains("especiero")){
-                        if (descripcion.equalsIgnoreCase("Puerta")) {
-                            largoModulo = 0;
-                            anchoModulo = me.getAncho()-3;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAltura();
-                            anchoModulo = me.getProfundidad() +20;
-                        }  
-                    }
-
-                    if(modName.toLowerCase().contains("aereo esquinero")){
-                        if (descripcion.equalsIgnoreCase("Puerta")) {
-                            largoModulo = me.getAltura()-2;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Frente falso")) {
-                            largoModulo = 0 ;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Filler")) {
-                            largoModulo = 0;
-                            anchoModulo = 0;
-                        } else if (descripcion.equalsIgnoreCase("Decorativo")) {
-                            largoModulo = me.getAncho() - 36;
-                            anchoModulo = me.getProfundidad() - 5;
-                        }
-                    }
-
-                    if(modName.toLowerCase().contains("marco aereo")){
-                        if(descripcion.equalsIgnoreCase("Puerta")){
-                            largoModulo = me.getAltura()-2;
-                            anchoModulo = me.getAncho()-3;
-                        } else if (descripcion.equalsIgnoreCase("Frente falso")) {
-                            largoModulo = me.getAltura()-2;
-                            anchoModulo = me.getAncho()-3;
-                        } else if (descripcion.equalsIgnoreCase("Filler")){
-                            largoModulo = me.getAltura();
-                            anchoModulo = 80;
-                        }
-                    }
-
-                    if(modName.toLowerCase().contains("modulo canastas isla")){
-                        if(descripcion.equalsIgnoreCase("piso")){
-                            largoModulo = me.getAncho(); 
-                            anchoModulo = me.getProfundidad();
-                        } else if (descripcion.equalsIgnoreCase("laterales")){
-                            largoModulo = me.getAltura()-18;
-                            anchoModulo = me.getProfundidad();
-                        } else if (descripcion.equalsIgnoreCase("Refuerzos")){
-                            largoModulo = me.getAncho()-36;
-                            anchoModulo = 100;
-                        } else if (descripcion.equalsIgnoreCase("Respaldo")){
-                            largoModulo = me.getAltura()-36;
-                            anchoModulo = me.getAncho()-36;
-                        }
-                    }
-
-                    if(modName.toLowerCase().contains("modulo horno")){
-                        if(descripcion.equalsIgnoreCase("Frente Falso")){
-                            largoModulo = me.getAncho()-3;
-                            anchoModulo = 0;
-                        } 
-                    }
-                    if(modName.toLowerCase().matches(".*\\d*\\s*nicho decorativo.*")){
-                        if(descripcion.equalsIgnoreCase("Piso")){
-                            largoModulo = me.getAncho();
-                            anchoModulo = me.getProfundidad();
-                        } else if (descripcion.equalsIgnoreCase("Laterales")){
-                            largoModulo = me.getAltura()-18;
-                            anchoModulo = 80;
-                        } else if (descripcion.equalsIgnoreCase("Estante movil")){
-                            largoModulo = me.getAncho()-38;
-                            anchoModulo = me.getProfundidad()-20;
-                        } else if (descripcion.equalsIgnoreCase("Respaldo")){
-                            largoModulo = me.getAncho()-36;
-                            anchoModulo = me.getAltura()-36;
-                        } else if (descripcion.equalsIgnoreCase("Refuerzo")){
-                            largoModulo = me.getAncho()-36;
-                            anchoModulo = 100;
-                        }
-                    }
-                    
-                    int cantidad = me.getCantidades().getOrDefault(descripcion, 0); // Obtener la cantidad directamente de la propiedad 'cantidades' del módulo
-                    String letraModulo = String.valueOf(letra);
-                    String descripcionLetra = letraModulo + ". " + descripcion;
-                    String moduloLetra = primeraFilaModulo ? (letraModulo + ". " + modName) : "";
-                    
-                    writer.append(item + ";")
-                        .append(String.valueOf(largoModulo) + ";")
-                        .append(String.valueOf(anchoModulo) + ";")  
-                        .append(cantidad + ";")
-                        .append("x;x;x;x;") 
-                        .append(moduloLetra + ";")
-                        .append(descripcionLetra + ";")
-                        .append(me.getGrosor() + ";") 
-                        .append(me.getColor())
-                        .append("\n");  
-                    item++;
-                    primeraFilaModulo = false;
-                }
-                letra++;
-            }
-            writer.flush();
-            JOptionPane.showMessageDialog(this, "El archivo CSV ha sido creado con éxito: " + archivoCSV);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "Error al escribir el archivo CSV: " + e.getMessage());
-        }
-    }
+    
+    
 
  
     @SuppressWarnings("unchecked")
@@ -752,14 +521,6 @@ public class cocinasExternas extends javax.swing.JInternalFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
-        generarCSV();
-    }//GEN-LAST:event_btn_crearExcelActionPerformed
-
-    private void btn_agregarModuloActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_agregarModuloActionPerformed
-        agregarModulo();
-    }//GEN-LAST:event_btn_agregarModuloActionPerformed
-
     private void cbx_nomModuloItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_cbx_nomModuloItemStateChanged
         if (evt.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
             String seleccionado = (String) cbx_nomModulo.getSelectedItem();
@@ -771,6 +532,14 @@ public class cocinasExternas extends javax.swing.JInternalFrame {
             }
         }
     }//GEN-LAST:event_cbx_nomModuloItemStateChanged
+
+    private void btn_agregarModuloActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_agregarModuloActionPerformed
+        agregarModulo();
+    }//GEN-LAST:event_btn_agregarModuloActionPerformed
+
+    private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
+        botonDespiece.cocinasInternasCSV(modules);
+    }//GEN-LAST:event_btn_crearExcelActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
