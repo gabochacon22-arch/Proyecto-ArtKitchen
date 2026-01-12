@@ -1,6 +1,7 @@
 
 package Modelo;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -8,23 +9,24 @@ public class Despieces {
     private String modulo;
     private String grosor;
     private String color;
-    private int getAncho;
-    private int getAltura;
+    private int ancho;
+    private int altura;
     private int profundidad;
     private int riel;
     private List <String>descripcion;
     private Map<String, Integer> cantidades;
+    private Map<String, Integer> largos = new HashMap<>();
+    private Map<String, Integer> anchos = new HashMap<>();
 
     public Despieces() {
-    
     }
 
     public Despieces(String modulo, String grosor, String color, int ancho, int altura, int profundidad, int riel, List<String> descripcion, Map<String, Integer> cantidades) {
         this.modulo = modulo;
         this.grosor = grosor;
         this.color = color;
-        this.getAncho = ancho;
-        this.getAltura = altura;
+        this.ancho = ancho;
+        this.altura = altura;
         this.profundidad = profundidad;
         this.riel = riel;
         this.descripcion = descripcion;
@@ -56,19 +58,19 @@ public class Despieces {
     }
 
     public int getAncho() {
-        return getAncho;
+        return ancho;
     }
 
     public void setAncho(int ancho) {
-        this.getAncho = ancho;
+        this.ancho = ancho;
     }
 
     public int getAltura() {
-        return getAltura;
+        return altura;
     }
 
     public void setAltura(int altura) {
-        this.getAltura = altura;
+        this.altura = altura;
     }
 
     public int getProfundidad() {
@@ -102,8 +104,20 @@ public class Despieces {
     public void setCantidades(Map<String, Integer> cantidades) {
         this.cantidades = cantidades;
     }
-    
-    
-}
 
-    
+    public Map<String, Integer> getLargos() {
+        return largos;
+    }
+
+    public void setLargos(Map<String, Integer> largos) {
+        this.largos = largos;
+    }
+
+    public Map<String, Integer> getAnchos() {
+        return anchos;
+    }
+
+    public void setAnchos(Map<String, Integer> anchos) {
+        this.anchos = anchos;
+    } 
+}

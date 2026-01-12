@@ -30,6 +30,6 @@ public class Presupuestos {
 
     @Override
     public String toString() {
-        return "Presupuestos{" + "nombre=" + nombre + ", precioMetro=" + precioMetro + '}';
+        return nombre;
     } 
 }
