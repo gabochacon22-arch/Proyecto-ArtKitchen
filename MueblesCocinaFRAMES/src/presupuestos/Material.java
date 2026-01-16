@@ -1,13 +1,6 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package presupuestos;
 
-/**
- *
- * @author MSI
- */
+
 public class Material {
     private final String id;          // ej: "MELAMINA_18_BLANCO"
     private final String nombre;      // ej: "Melamina 18mm Blanco"

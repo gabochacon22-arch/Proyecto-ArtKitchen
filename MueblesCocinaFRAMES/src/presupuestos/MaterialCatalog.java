@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package presupuestos;
 
 import java.io.File;
@@ -14,10 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- *
- * @author MSI
- */
 public class MaterialCatalog {
     private final Map<String, Material> map = new LinkedHashMap<>();
     private final File jsonFile;
@@ -37,16 +29,22 @@ public class MaterialCatalog {
     }
 
     public Material getById(String id) {
-        Material m = map.get(id);
-        if (m == null) throw new IllegalArgumentException("Material no existe: " + id);
-        return m;
+        return map.get(id);
     }
 
     public void upsert(Material m) {
         map.put(m.getId(), m);
     }
+    
+    public boolean removeById(String id) {
+        if (id == null) {
+            return false;
+        }
+        return map.remove(id) != null;
+    }
 
-    // ---- Persistencia JSON sencilla (sin librerías externas) ----
+
+    // JSON  
     private void load() throws IOException {
         String s = Files.readString(jsonFile.toPath(), StandardCharsets.UTF_8).trim();
         // Formato esperado (simple):
