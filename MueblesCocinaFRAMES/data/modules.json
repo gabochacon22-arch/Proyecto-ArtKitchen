@@ -1,0 +1,4 @@
+[
+  {"id":"e9974f8d-0e6c-4c39-a436-52095a802b44","nombre":"Prueba24900","anchoMm":4454,"altoMm":321,"fondoMm":23,"lateralIzq":true,"lateralDer":true,"piso":true,"techo":true,"fondo":true,"estantesActivos":false,"numEstantes":0,"materialEstructuraId":"MELAMINA_18_BLANCO","materialFondoId":"MELAMINA_18_BLANCO","desperdicioPct":0.12,"incluyeCanto":true,"costoCantoPorMl":1200.0,"manoObraPct":0.25,"costoMaterialesEmpresaConIva":24959.400850532562},
+  {"id":"d239d4a4-7837-4b1a-9d5e-ae7855e66c82","nombre":"Prueba2","anchoMm":4533,"altoMm":343,"fondoMm":34,"lateralIzq":true,"lateralDer":true,"piso":true,"techo":true,"fondo":true,"estantesActivos":false,"numEstantes":0,"materialEstructuraId":"MELAMINA_18_BLANCO","materialFondoId":"MELAMINA_18_BLANCO","desperdicioPct":0.12,"incluyeCanto":true,"costoCantoPorMl":1200.0,"manoObraPct":0.25,"costoMaterialesEmpresaConIva":28537.003440344713}
+]
