@@ -10,8 +10,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
-import presupuestos.Material;
-import presupuestos.MaterialCatalog;
+import modelo.presupuestos.Material;
+import modelo.presupuestos.MaterialCatalog;
 
 
 public class ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
