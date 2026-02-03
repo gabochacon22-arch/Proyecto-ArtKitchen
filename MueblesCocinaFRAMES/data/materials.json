@@ -1,8 +1,4 @@
 [
   {"id":"MELAMINA_18_BLANCO","nombre":"Melamina 18mm Blanco","espesorMm":18.0,"costoPorM2":13405.8526},
-  {"id":"MELAMINA_18_NOGAL","nombre":"Melamina 18mm Nogal","espesorMm":18.0,"costoPorM2":15320.97},
-  {"id":"MDF_18","nombre":"MDF 18mm","espesorMm":18.0,"costoPorM2":65000.0},
-  {"id":"MELAMINA_6_FONDO","nombre":"Melamina 6mm Fondo","espesorMm":6.0,"costoPorM2":22000.0},
-  {"id":"MELA_ROJA","nombre":"melamina Roja","espesorMm":18.0,"costoPorM2":99900.0},
-  {"id":"ugyugy","nombre":"ULTRA MATE","espesorMm":18.0,"costoPorM2":20000.0}
+  {"id":"MELAMINA_18_NOGAL","nombre":"Melamina 18mm Nogal","espesorMm":18.0,"costoPorM2":15320.97}
 ]

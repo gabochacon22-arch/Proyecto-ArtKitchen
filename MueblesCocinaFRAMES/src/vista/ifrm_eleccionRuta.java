@@ -21,7 +21,7 @@ public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
         this.listaExterior = listaExterior;*/
         this.tipoSeccion = tipoSeccion;
         jfch_guardar.setDialogType(javax.swing.JFileChooser.SAVE_DIALOG);
-        jfch_guardar.setApproveButtonText("Guardar Excel");
+        jfch_guardar.setApproveButtonText("Guardar");
     }
 
     @SuppressWarnings("unchecked")

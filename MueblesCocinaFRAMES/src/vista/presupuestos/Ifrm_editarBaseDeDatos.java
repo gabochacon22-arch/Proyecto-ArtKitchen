@@ -1,4 +1,4 @@
-package vista.presupuesto;
+package vista.presupuestos;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -9,6 +9,10 @@ import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 import modelo.presupuestos.ModuleCatalog;
 import modelo.presupuestos.SavedModules;
+import modelo.presupuestos.MaterialCatalog;
+import modelo.presupuestos.FurnitureCostCalculator;
+import modelo.presupuestos.FurnitureCostBreakdown;
+
 
 public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
 
@@ -16,6 +20,12 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
     private DefaultTableModel model;
     private List<SavedModules> cache = new ArrayList<>();
     private boolean editMode = false;
+    private static final double IVA = 0.13;
+    private static final double GANANCIA_AK = 2.2;
+
+    private MaterialCatalog materialCatalog;
+    private final FurnitureCostCalculator calc = new FurnitureCostCalculator();
+
 
     public Ifrm_editarBaseDeDatos() {
         initComponents();
@@ -26,28 +36,42 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         // por defecto: no se puede guardar hasta activar edición
         btn_guardarCambios.setEnabled(false);
     }
+    
+    private String money(double v) {
+        return "₡" + String.format("%,.2f", v);
+    }
 
     private void initData() {
         try {
             Files.createDirectories(Path.of("data"));
             moduleCatalog = new ModuleCatalog(new File("data/modules.json"));
+            materialCatalog = new MaterialCatalog(new File("data/materials.json"));
         } catch (Exception ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this,
-                "No se pudo cargar data/modules.json:\n" + ex.getMessage(),
+                "No se pudo cargar data:\n" + ex.getMessage(),
                 "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void initTable() {
         model = new DefaultTableModel(
-            new Object[]{"ID", "Nombre", "Ancho(mm)", "Alto(mm)", "Fondo(mm)", "Desperdicio", "ManoObra", "Canto(ml)", "IncluyeCanto"},
+            new Object[]{
+                "ID", "Nombre", "Ancho(mm)", "Alto(mm)", "Fondo(mm)",
+                "Desperdicio", "ManoObra", "Canto(ml)", "IncluyeCanto",
+                "Costo sin IVA", "Costo post IVA", "Ganancia empresa"
+            },
             0
         ) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 if (!editMode) return false;
-                return col != 0; // ID no se edita
+
+                // No editar: ID (0) ni columnas calculadas (9,10,11)
+                if (col == 0) return false;
+                if (col >= 9) return false;
+
+                return true;
             }
 
             @Override
@@ -60,13 +84,37 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         jTable1.setModel(model);
     }
 
+
     private void loadModulesToTable() {
         if (moduleCatalog == null) return;
 
         cache = moduleCatalog.list();
 
         model.setRowCount(0);
+
         for (SavedModules m : cache) {
+
+            // 1) Empresa post IVA (ideal: usar el costo guardado; si no existe, calcularlo)
+            double empresaPostIva = 0.0;
+
+            if (m.costoMateriales > 0) {
+                // En su sistema esto suele ser "empresa con IVA"
+                empresaPostIva = m.costoMateriales;
+            } else if (materialCatalog != null) {
+                // Fallback: calcular con materiales actuales
+                FurnitureCostBreakdown r = calc.calcular(m.toFurnitureModule(), materialCatalog);
+                // Normalmente r.total = con IVA (según su implementación previa)
+                empresaPostIva = r.total;
+            }
+
+            // 2) Empresa sin IVA
+            double empresaSinIva = (empresaPostIva > 0) ? (empresaPostIva / (1.0 + IVA)) : 0.0;
+
+            // 3) Ganancia empresa (lo que “gana” al aplicar factor GANANCIA_AK)
+            // (si usted lo maneja diferente, me dice y lo ajusto)
+            double precioConGanancia = empresaPostIva * GANANCIA_AK;
+            double gananciaEmpresa = precioConGanancia - empresaPostIva;
+
             model.addRow(new Object[]{
                 m.id,
                 m.nombre,
@@ -76,10 +124,15 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
                 m.desperdicioPct,
                 m.manoObraPct,
                 m.costoCantoPorMl,
-                m.incluyeCanto
+                m.incluyeCanto,
+
+                money(empresaSinIva),
+                money(empresaPostIva),
+                money(gananciaEmpresa)
             });
         }
     }
+
 
     private void setEditMode(boolean enabled) {
         editMode = enabled;
@@ -212,15 +265,27 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         setIconifiable(true);
         setMaximizable(true);
         setResizable(true);
-        setTitle("Edición en la Base de Datos");
+        setTitle("Base de Datos");
 
+        btn_eliminar.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_eliminar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_eliminar.setForeground(new java.awt.Color(255, 255, 255));
         btn_eliminar.setText("Eliminar");
+        btn_eliminar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_eliminar.addActionListener(this::btn_eliminarActionPerformed);
 
+        btn_editar.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_editar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_editar.setForeground(new java.awt.Color(255, 255, 255));
         btn_editar.setText("Editar");
+        btn_editar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_editar.addActionListener(this::btn_editarActionPerformed);
 
+        btn_guardarCambios.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_guardarCambios.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_guardarCambios.setForeground(new java.awt.Color(255, 255, 255));
         btn_guardarCambios.setText("Guardar cambios");
+        btn_guardarCambios.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_guardarCambios.addActionListener(this::btn_guardarCambiosActionPerformed);
 
         jTable1.setModel(new javax.swing.table.DefaultTableModel(
@@ -242,15 +307,15 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addGap(69, 69, 69)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 718, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(btn_eliminar)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btn_editar)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btn_guardarCambios)))
-                .addContainerGap(26, Short.MAX_VALUE))
+                .addComponent(btn_eliminar)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btn_editar)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btn_guardarCambios)
+                .addContainerGap(463, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane1))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -261,8 +326,8 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
                     .addComponent(btn_editar)
                     .addComponent(btn_guardarCambios))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(49, Short.MAX_VALUE))
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 445, Short.MAX_VALUE)
+                .addContainerGap())
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());

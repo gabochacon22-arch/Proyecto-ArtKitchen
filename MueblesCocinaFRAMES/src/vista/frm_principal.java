@@ -1,9 +1,9 @@
 
 package vista;
 
-import vista.presupuesto.Ifrm_calcularBudgetModCreados;
-import vista.presupuesto.Ifrm_calcularBudgetCrearMod;
-import vista.presupuesto.Ifrm_editarBaseDeDatos;
+import vista.presupuestos.Ifrm_ModulosCreados;
+import vista.presupuestos.Ifrm_CrearModulos;
+import vista.presupuestos.Ifrm_editarBaseDeDatos;
 import vista.despieces.ifrm_baños;
 import vista.despieces.ifrm_closetsInternas;
 import vista.despieces.ifrm_cocinas;
@@ -19,7 +19,7 @@ import javax.swing.UnsupportedLookAndFeelException;
 import java.awt.Graphics;
 
 public class frm_principal extends javax.swing.JFrame {
-    Ifrm_calcularBudgetCrearMod ex = new Ifrm_calcularBudgetCrearMod();
+    Ifrm_CrearModulos ex = new Ifrm_CrearModulos();
 
     public frm_principal() {
         initComponents();
@@ -278,12 +278,12 @@ public class frm_principal extends javax.swing.JFrame {
         jpn_panelPresupuestoLayout.setHorizontalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jpn_panelPresupuestoLayout.createSequentialGroup()
-                .addContainerGap(8, Short.MAX_VALUE)
+                .addContainerGap(9, Short.MAX_VALUE)
                 .addGroup(jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(btn_calcularPresupuesto1)
                     .addComponent(btn_editarBaseDatos)
                     .addComponent(btn_calcularPresupuesto))
-                .addContainerGap(8, Short.MAX_VALUE))
+                .addContainerGap(9, Short.MAX_VALUE))
         );
         jpn_panelPresupuestoLayout.setVerticalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -434,7 +434,7 @@ public class frm_principal extends javax.swing.JFrame {
     }//GEN-LAST:event_btn_presupuestoActionPerformed
 
     private void btn_calcularPresupuestoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_calcularPresupuestoActionPerformed
-        Ifrm_calcularBudgetCrearMod ventanaCrear = new Ifrm_calcularBudgetCrearMod();
+        Ifrm_CrearModulos ventanaCrear = new Ifrm_CrearModulos();
         dkp_principal.add(ventanaCrear);
         ventanaCrear.show();
         dkp_principal.setSize(this.getSize());
@@ -447,7 +447,7 @@ public class frm_principal extends javax.swing.JFrame {
     }//GEN-LAST:event_btn_calcularPresupuestoActionPerformed
 
     private void btn_calcularPresupuesto1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_calcularPresupuesto1ActionPerformed
-        Ifrm_calcularBudgetModCreados ventanaCreados = new Ifrm_calcularBudgetModCreados();
+        Ifrm_ModulosCreados ventanaCreados = new Ifrm_ModulosCreados();
         dkp_principal.add(ventanaCreados);
         ventanaCreados.show();
         dkp_principal.setSize(this.getSize());
@@ -460,11 +460,14 @@ public class frm_principal extends javax.swing.JFrame {
     }//GEN-LAST:event_btn_calcularPresupuesto1ActionPerformed
 
     private void btn_editarBaseDatosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_editarBaseDatosActionPerformed
+        /*boolean ok = modelo.seguridad.AuthService.requireAdmin(this);
+        if (!ok) return;
+        */
         Ifrm_editarBaseDeDatos ventanaBaseDatos = new Ifrm_editarBaseDeDatos();
         dkp_principal.add(ventanaBaseDatos);
         ventanaBaseDatos.show();
         dkp_principal.setSize(this.getSize());
-        
+
         try {
             ventanaBaseDatos.setMaximum(true);
         } catch (PropertyVetoException ex) {

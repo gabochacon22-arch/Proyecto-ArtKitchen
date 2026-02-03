@@ -1,6 +1,5 @@
-package vista.presupuesto;
+package vista.presupuestos;
 
-import vista.presupuesto.Ifrm_EditorPreciosMateriales;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
@@ -41,7 +40,7 @@ import modelo.presupuestos.ModuleCatalog;
 import modelo.presupuestos.PersonalizacionTablas;
 import modelo.presupuestos.SavedModules;
 
-public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
+public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
 
     DefaultTableModel ak = new DefaultTableModel();
     DefaultTableModel cliente;
@@ -61,7 +60,7 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
     // Opcional: para saber si la tabla AK es "acumulada" o "solo el último cálculo"
     private boolean modoAcumular = true;
 
-    public Ifrm_calcularBudgetCrearMod() {
+    public Ifrm_CrearModulos() {
         initComponents();
 
         try {
@@ -88,7 +87,6 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
 
         txt_anchoMm.setOpaque(false);
         txt_anchoMm.setBackground(new Color(0, 0, 0, 0));
-        btn_crearPresupuesto.setContentAreaFilled(false); // No fondo
 
         jtbl_tablaAK.setOpaque(false);
         jtbl_tablaAK.setBackground(new Color(0, 0, 0, 0));
@@ -112,9 +110,7 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
             cbx_modulos.addItem(m);
         }*/
 
-        for (int i = 1; i < 99; i++) {
-            cbx_cantidad.addItem(String.valueOf(i));
-        }
+        
         //txt_anchoMm.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
         
         //crearTablaCotizacion();
@@ -296,10 +292,6 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         // Total final (opcional como línea)
         addRowAK(modeloAK, 1, "TOTAL", 0.0, r.subtotal);
     }
-
-
-    
-
 
     private FurnitureModule buildFurnitureModuleFromPanel() {
         BoxModel b = buildBoxModelFromPanel();
@@ -507,7 +499,8 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
             {
                 try {
                     // Usar la ruta relativa dentro de la carpeta 'src'
-                    image = ImageIO.read(getClass().getResource("/Imagenes/presupuestoPanel.jpg"));
+                    image = ImageIO.read(getClass().getResource("/imagenes/fondoCrearModulo.jpg"
+                    ));
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -523,16 +516,13 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         btn_agregarEnTabla = new javax.swing.JButton();
         lbl_resultado = new javax.swing.JLabel();
         txt_anchoMm = new javax.swing.JTextField();
-        jLabel1 = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
         jtbl_tablaAK = new javax.swing.JTable();
         jScrollPane2 = new javax.swing.JScrollPane();
         jtbl_presupuestoCliente = new javax.swing.JTable();
-        cbx_cantidad = new javax.swing.JComboBox<>();
         jLabel2 = new javax.swing.JLabel();
-        btn_crearPresupuesto = new javax.swing.JButton();
+        btn_addToDataBase = new javax.swing.JButton();
         btn_editarPrecios = new javax.swing.JButton();
-        txt_metros1 = new javax.swing.JTextField();
         txt_altoMm = new javax.swing.JTextField();
         jLabel3 = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
@@ -559,10 +549,13 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         setIconifiable(true);
         setMaximizable(true);
         setResizable(true);
-        setTitle("Crear modulos para presupuestos");
+        setTitle("Crear módulo");
 
         jTabbedPane1.setPreferredSize(new java.awt.Dimension(1172, 660));
 
+        btn_agregarEnTabla.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_agregarEnTabla.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_agregarEnTabla.setForeground(new java.awt.Color(255, 255, 255));
         btn_agregarEnTabla.setText("Agregar");
         btn_agregarEnTabla.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_agregarEnTabla.addActionListener(new java.awt.event.ActionListener() {
@@ -571,14 +564,13 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
             }
         });
 
+        lbl_resultado.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lbl_resultado.setForeground(new java.awt.Color(0, 0, 0));
         lbl_resultado.setText("₡ 0,00");
         lbl_resultado.setToolTipText("");
         lbl_resultado.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         txt_anchoMm.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(0, 0, 0)));
-
-        jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel1.setText("Digite los metros:");
 
         jtbl_tablaAK.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -610,23 +602,27 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel2.setText("Material exterior:");
 
-        btn_crearPresupuesto.setText("Añadir a la base de datos");
-        btn_crearPresupuesto.setBorder(null);
-        btn_crearPresupuesto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btn_crearPresupuesto.addActionListener(new java.awt.event.ActionListener() {
+        btn_addToDataBase.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_addToDataBase.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_addToDataBase.setForeground(new java.awt.Color(255, 255, 255));
+        btn_addToDataBase.setText("Añadir a la base de datos");
+        btn_addToDataBase.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_addToDataBase.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btn_crearPresupuestoActionPerformed(evt);
+                btn_addToDataBaseActionPerformed(evt);
             }
         });
 
+        btn_editarPrecios.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
+        btn_editarPrecios.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_editarPrecios.setForeground(new java.awt.Color(255, 255, 255));
         btn_editarPrecios.setText("Editar Precios");
+        btn_editarPrecios.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_editarPrecios.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btn_editarPreciosActionPerformed(evt);
             }
         });
-
-        txt_metros1.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(0, 0, 0)));
 
         txt_altoMm.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(0, 0, 0)));
 
@@ -668,6 +664,7 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         chbx_gavetas.setText("Gavetas");
 
         jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel5.setForeground(new java.awt.Color(0, 0, 0));
         jLabel5.setText("Costo total de los materiales:");
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -677,82 +674,70 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jScrollPane1)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(btn_addToDataBase, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 857, Short.MAX_VALUE)
+                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel1Layout.createSequentialGroup()
                                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                     .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(jLabel7, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_anchoMm, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_altoMm, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_fondoMm, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                                .addGap(55, 55, 55)
-                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(chbx_estante)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_estanteMm, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(chbx_piso)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(chbx_techo)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(chbx_fondo))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(chbx_LatIzq)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(chbx_LatDer))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(chbx_puertas)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_puertas, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addComponent(chbx_gavetas)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(txt_gavetas, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addGroup(jPanel1Layout.createSequentialGroup()
-                                        .addGap(77, 77, 77)
+                                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(jLabel7, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_anchoMm))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_altoMm))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_fondoMm))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                                    .addComponent(jLabel8, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                                    .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                                    .addComponent(cbx_materialExterior, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                                    .addComponent(cbx_materialInterior, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                                        .addGap(24, 24, 24)
                                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                                .addComponent(jLabel2)
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(chbx_estante)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_estanteMm, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(chbx_piso)
                                                 .addGap(18, 18, 18)
-                                                .addComponent(cbx_materialExterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                                .addComponent(jLabel8)
+                                                .addComponent(chbx_techo)
                                                 .addGap(18, 18, 18)
-                                                .addComponent(cbx_materialInterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                                        .addGap(0, 81, Short.MAX_VALUE))
-                                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                        .addComponent(btn_editarPrecios)))
-                                .addGap(8, 8, 8))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(jLabel5)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(lbl_resultado, javax.swing.GroupLayout.PREFERRED_SIZE, 91, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jLabel1))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(cbx_cantidad, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(txt_metros1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(71, 71, 71))
+                                                .addComponent(chbx_fondo))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(chbx_LatIzq)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(chbx_LatDer))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(chbx_puertas)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_puertas, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                                .addComponent(chbx_gavetas)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(txt_gavetas, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                                    .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 365, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addGap(0, 0, Short.MAX_VALUE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(jScrollPane2)
+                            .addComponent(btn_editarPrecios, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(55, 55, 55))
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 177, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btn_crearPresupuesto, javax.swing.GroupLayout.PREFERRED_SIZE, 209, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(55, 55, 55))
+                        .addComponent(jLabel5)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(lbl_resultado, javax.swing.GroupLayout.PREFERRED_SIZE, 91, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -760,65 +745,51 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addContainerGap()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(btn_editarPrecios)
-                                .addGap(444, 444, 444)
-                                .addComponent(jLabel1))
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 402, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(btn_crearPresupuesto, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 402, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(txt_metros1, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(btn_editarPrecios, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel2)
                             .addComponent(txt_anchoMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(chbx_LatIzq)
                             .addComponent(chbx_LatDer)
-                            .addComponent(cbx_materialExterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jLabel7))
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                                    .addComponent(jLabel3)
-                                    .addComponent(txt_altoMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addComponent(chbx_piso)
-                                    .addComponent(chbx_techo)
-                                    .addComponent(chbx_fondo))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(jLabel4)
-                                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                                        .addComponent(txt_fondoMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addComponent(chbx_estante)
-                                        .addComponent(txt_estanteMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addGap(16, 16, 16)
-                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                                    .addComponent(cbx_materialInterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addComponent(jLabel8))))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel3)
+                            .addComponent(txt_altoMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(chbx_piso)
+                            .addComponent(chbx_techo)
+                            .addComponent(chbx_fondo))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(txt_fondoMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(chbx_estante)
+                            .addComponent(txt_estanteMm, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel4))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(chbx_puertas)
-                            .addComponent(txt_puertas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(txt_puertas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel2)
+                            .addComponent(cbx_materialExterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(chbx_gavetas)
-                            .addComponent(txt_gavetas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(25, 25, 25)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 389, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txt_gavetas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel8)
+                            .addComponent(cbx_materialInterior, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel5)
-                            .addComponent(lbl_resultado))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(cbx_cantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(21, Short.MAX_VALUE))
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 377, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btn_addToDataBase, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel5)
+                    .addComponent(lbl_resultado))
+                .addContainerGap(34, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Cocina", jPanel1);
@@ -832,7 +803,7 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jTabbedPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 705, Short.MAX_VALUE)
+            .addComponent(jTabbedPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 706, Short.MAX_VALUE)
         );
 
         jTabbedPane1.getAccessibleContext().setAccessibleName("Cocina");
@@ -868,7 +839,7 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btn_agregarEnTablaActionPerformed
 
-    private void btn_crearPresupuestoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearPresupuestoActionPerformed
+    private void btn_addToDataBaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_addToDataBaseActionPerformed
         try {
             if (moduleCatalog == null) {
                 throw new IllegalStateException("Catálogo de módulos no inicializado.");
@@ -912,47 +883,50 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
                 ex.getMessage(),
                 "Error", JOptionPane.ERROR_MESSAGE);
         }
-    }//GEN-LAST:event_btn_crearPresupuestoActionPerformed
+    }//GEN-LAST:event_btn_addToDataBaseActionPerformed
 
     private void btn_editarPreciosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_editarPreciosActionPerformed
         try {
             Ifrm_EditorPreciosMateriales win = new Ifrm_EditorPreciosMateriales();
-            win.setOnSaved(() -> {
-                try {
-                    materialCatalog = new MaterialCatalog(new File("data/materials.json"));
-                    recargarCombosMateriales();
 
-                    ventanaEditorPrecios();
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    JOptionPane.showMessageDialog(this, "Error refrescando:\n" + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
-                }
-            });
-            javax.swing.JDesktopPane dp
-                    = (javax.swing.JDesktopPane) SwingUtilities.getAncestorOfClass(javax.swing.JDesktopPane.class, this);
+            javax.swing.JDesktopPane dp =
+                (javax.swing.JDesktopPane) SwingUtilities.getAncestorOfClass(
+                    javax.swing.JDesktopPane.class, this);
 
             if (dp == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el DesktopPane.", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                    "No se encontró el DesktopPane.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
+
+            // 🔹 Tamaño inicial del formulario
+            win.setSize(1200, 650);
+            win.setPreferredSize(new java.awt.Dimension(1200, 650));
+
             dp.add(win);
             win.setVisible(true);
+
+            // 🔹 Centrar en el DesktopPane
+            int x = (dp.getWidth() - win.getWidth()) / 2;
+            int y = (dp.getHeight() - win.getHeight()) / 2;
+            win.setLocation(Math.max(x, 0), Math.max(y, 0));
+
             win.toFront();
 
         } catch (Exception ex) {
             ex.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Error abriendo editor:\n" + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                "Error abriendo formulario:\n" + ex.getMessage(),
+                "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btn_editarPreciosActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btn_addToDataBase;
     private javax.swing.JButton btn_agregarEnTabla;
-    private javax.swing.JButton btn_crearPresupuesto;
     private javax.swing.JButton btn_editarPrecios;
-    private javax.swing.JComboBox<String> cbx_cantidad;
     private javax.swing.JComboBox cbx_materialExterior;
     private javax.swing.JComboBox cbx_materialInterior;
     private javax.swing.JCheckBox chbx_LatDer;
@@ -963,7 +937,6 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
     private javax.swing.JCheckBox chbx_piso;
     private javax.swing.JCheckBox chbx_puertas;
     private javax.swing.JCheckBox chbx_techo;
-    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -983,7 +956,6 @@ public class Ifrm_calcularBudgetCrearMod extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txt_estanteMm;
     private javax.swing.JTextField txt_fondoMm;
     private javax.swing.JTextField txt_gavetas;
-    private javax.swing.JTextField txt_metros1;
     private javax.swing.JTextField txt_puertas;
     // End of variables declaration//GEN-END:variables
 }
