@@ -1,4 +1,5 @@
 package modelo.presupuestos;
+
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
@@ -11,6 +12,23 @@ import javax.swing.table.DefaultTableModel;
 public final class PersonalizacionTablas {
 
     private PersonalizacionTablas() {}
+
+    // Filas editables (sección B)
+    private static final int ROW_B_SOBRE        = 10;
+    private static final int ROW_B_SALPICADERO  = 11;
+    private static final int ROW_B_ISLA         = 12;
+    private static final int ROW_B_CASCADA      = 13;
+    private static final int ROW_B_CONTRATAPA   = 14;
+    private static final int ROW_B_HUECO        = 15;
+
+    private static boolean esFilaEditableSeccionB(int row) {
+        return row == ROW_B_SOBRE
+            || row == ROW_B_SALPICADERO
+            || row == ROW_B_ISLA
+            || row == ROW_B_CASCADA
+            || row == ROW_B_CONTRATAPA
+            || row == ROW_B_HUECO;
+    }
 
     public static DefaultTableModel formatoCotizacion(JTable tabla) {
 
@@ -38,7 +56,18 @@ public final class PersonalizacionTablas {
                 },
                 new Object[]{"", "Cotización de cocina", ""}
         ) {
-            @Override public boolean isCellEditable(int row, int col) { return false; }
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                // ✅ Solo columna 0 y solo en filas específicas de la sección B
+                return col == 0 && esFilaEditableSeccionB(row);
+            }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                // ✅ Queremos permitir "3,28" o "3.28" sin errores
+                if (columnIndex == 0) return String.class;
+                return Object.class;
+            }
         };
 
         tabla.setModel(modeloCliente);
@@ -89,6 +118,6 @@ public final class PersonalizacionTablas {
             tabla.getColumnModel().getColumn(i).setCellRenderer(renderer);
         }
 
-        return modeloCliente; // por si luego quiere actualizar valores con setValueAt
+        return modeloCliente;
     }
 }

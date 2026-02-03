@@ -32,6 +32,18 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     private static final double DESCUENTO_PCT = 0.20;
     private double totalEmpresaConIvaAcumulado = 0.0;
 
+    private boolean updatingIvi = false;
+
+    // filas editables (sección B)
+    private static final int ROW_B_SOBRE       = 10;
+    private static final int ROW_B_SALPICADERO = 11;
+    private static final int ROW_B_ISLA        = 12;
+    private static final int ROW_B_CASCADA     = 13;
+    private static final int ROW_B_CONTRATAPA  = 14;
+    private static final int ROW_B_HUECO       = 15;
+    private static final int ROW_B_TOTAL = 17;   // "Total" de sección B
+    private static final int ROW_TOTAL_FINAL = 18; // "Total" final amarillo (si lo usa)
+
 
     private MaterialCatalog materialCatalog;
     private ModuleCatalog moduleCatalog;
@@ -47,8 +59,10 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
         hookButtons();
         modelo.presupuestos.GasolinaStore.load();
         modeloCliente = PersonalizacionTablas.formatoCotizacion(jtbl_presupuestoCliente);
+        instalarListenerIvi(modeloCliente);
+
         
-        txt_transpXkmRecorrido.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+        txt_transpXkmRecorridoMobilario.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
         private void run() { 
             recalcularTodo(); 
         }
@@ -60,6 +74,85 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
 
     private String money(double v) {
         return "₡" + String.format("%,.2f", v);
+    }
+
+    private void instalarListenerIvi(DefaultTableModel modelo) {
+        modelo.addTableModelListener(e -> {
+            if (updatingIvi) return;
+            if (e.getType() != javax.swing.event.TableModelEvent.UPDATE) return;
+
+            // Swing puede reportar columna -1 (ALL_COLUMNS)
+            int col = e.getColumn();
+            if (col != 0 && col != javax.swing.event.TableModelEvent.ALL_COLUMNS) return;
+
+            int row = e.getFirstRow();
+            if (!esFilaSeccionB(row)) return;
+
+            try {
+                updatingIvi = true;
+
+                // Cantidad (mL) escrita por el usuario
+                double cant = parseDoubleFlexible(modelo.getValueAt(row, 0));
+
+                // Precio unitario por mL según el rubro
+                String detalle = String.valueOf(modelo.getValueAt(row, 1));
+                double precioUnit = precioUnitarioIvi(detalle);
+
+                // Total rubro -> columna 2
+                double total = cant * precioUnit;
+                modelo.setValueAt(money(total), row, 2);
+
+                // Total sección B -> fila 17 col 2
+                recalcularTotalSeccionB(modelo);
+
+                // ✅ si usted quiere que el TOTAL final (fila 18) sume A + B:
+                // double totalA = parseMoney(String.valueOf(modelo.getValueAt(8, 2))); // "Total" sección A
+                // double totalB = parseMoney(String.valueOf(modelo.getValueAt(ROW_B_TOTAL, 2)));
+                // modelo.setValueAt(money(totalA + totalB), ROW_TOTAL_FINAL, 2);
+
+            } finally {
+                updatingIvi = false;
+            }
+        });
+    }
+    
+    private double precioUnitarioIvi(String detalle) {
+        // ✅ Ponga aquí sus precios reales (los mismos del Excel)
+        // Ejemplo basado en su screenshot:
+        // 3,28 mL -> ₡608 440 => precio = 185 500 por mL
+        // 1,38 mL -> ₡256 846,15 => precio ≈ 186 120,40 por mL
+
+        detalle = detalle.toLowerCase();
+
+        if (detalle.contains("sobre o encimera")) return 185500.0;
+        if (detalle.contains("salpicadero"))      return 185500.0;       
+        if (detalle.contains("sobre de isla"))    return 185500.0;
+        if (detalle.contains("cascada"))          return 185500.0;
+        if (detalle.contains("contratapa"))       return 185500.0;
+        if (detalle.contains("hueco brillado"))   return 35000.0;       
+
+        return 0.0;
+    }
+
+
+    private boolean esFilaSeccionB(int row) {
+         return row >= ROW_B_SOBRE && row <= ROW_B_HUECO;
+    }
+
+    private void recalcularTotalSeccionB(DefaultTableModel modelo) {
+        double suma = 0.0;
+        for (int r = ROW_B_SOBRE; r <= ROW_B_HUECO; r++) { // ✅ incluye hueco
+            suma += parseMoney(String.valueOf(modelo.getValueAt(r, 2)));
+        }
+        modelo.setValueAt(money(suma), ROW_B_TOTAL, 2);
+    }
+
+    private double parseDoubleFlexible(Object v) {
+        if (v == null) return 0.0;
+        String s = v.toString().trim();
+        if (s.isEmpty()) return 0.0;
+        s = s.replace(",", ".");
+        return Double.parseDouble(s);
     }
 
     private void actualizarResumenCliente(double costoMaterialesConIvaEmpresa, double transporte) {
@@ -101,7 +194,7 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     private void recalcularTodo() {
         double km = 0.0;
         try {
-            km = parseKm(txt_transpXkmRecorrido.getText());
+            km = parseKm(txt_transpXkmRecorridoMobilario.getText());
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             return;
@@ -280,7 +373,9 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
         jScrollPane2 = new javax.swing.JScrollPane();
         jtbl_presupuestoCliente = new javax.swing.JTable();
         jLabel2 = new javax.swing.JLabel();
-        txt_transpXkmRecorrido = new javax.swing.JTextField();
+        txt_transpXkmRecorridoMobilario = new javax.swing.JTextField();
+        jLabel3 = new javax.swing.JLabel();
+        txt_transpXkmRecorridoEncimera = new javax.swing.JTextField();
 
         setClosable(true);
         setIconifiable(true);
@@ -331,9 +426,13 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
         ));
         jScrollPane2.setViewportView(jtbl_presupuestoCliente);
 
-        jLabel2.setText("Transporte x km recorrido:");
+        jLabel2.setText("Transporte x km recorrido del mobilario:");
 
-        txt_transpXkmRecorrido.addActionListener(this::txt_transpXkmRecorridoActionPerformed);
+        txt_transpXkmRecorridoMobilario.addActionListener(this::txt_transpXkmRecorridoMobilarioActionPerformed);
+
+        jLabel3.setText("Transporte x km recorrido de la encimera:");
+
+        txt_transpXkmRecorridoEncimera.addActionListener(this::txt_transpXkmRecorridoEncimeraActionPerformed);
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
@@ -351,9 +450,13 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
                             .addComponent(jLabel1)
                             .addComponent(btn_eliminar, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(jLabel2)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel2)
+                            .addComponent(jLabel3))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(txt_transpXkmRecorrido, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(txt_transpXkmRecorridoEncimera, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txt_transpXkmRecorridoMobilario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
                 .addGap(29, 29, 29)
                 .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(120, Short.MAX_VALUE))
@@ -363,13 +466,6 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 309, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(txt_transpXkmRecorrido)
-                            .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(jLabel1)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -377,7 +473,19 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
                         .addGap(18, 18, 18)
                         .addComponent(btn_agregar, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
-                        .addComponent(btn_eliminar, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(btn_eliminar, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel1Layout.createSequentialGroup()
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 309, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                .addComponent(txt_transpXkmRecorridoMobilario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jLabel3)
+                                .addComponent(txt_transpXkmRecorridoEncimera, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap(292, Short.MAX_VALUE))
         );
 
@@ -399,9 +507,13 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_btn_agregarActionPerformed
 
-    private void txt_transpXkmRecorridoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txt_transpXkmRecorridoActionPerformed
+    private void txt_transpXkmRecorridoMobilarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txt_transpXkmRecorridoMobilarioActionPerformed
         recalcularTodo();
-    }//GEN-LAST:event_txt_transpXkmRecorridoActionPerformed
+    }//GEN-LAST:event_txt_transpXkmRecorridoMobilarioActionPerformed
+
+    private void txt_transpXkmRecorridoEncimeraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txt_transpXkmRecorridoEncimeraActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txt_transpXkmRecorridoEncimeraActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -410,11 +522,13 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     private javax.swing.JComboBox<SavedModules> jComboBox1;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JTable jTable1;
     private javax.swing.JTable jtbl_presupuestoCliente;
-    private javax.swing.JTextField txt_transpXkmRecorrido;
+    private javax.swing.JTextField txt_transpXkmRecorridoEncimera;
+    private javax.swing.JTextField txt_transpXkmRecorridoMobilario;
     // End of variables declaration//GEN-END:variables
 }
