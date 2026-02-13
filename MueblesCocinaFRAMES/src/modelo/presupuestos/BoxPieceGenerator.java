@@ -63,23 +63,25 @@ public class BoxPieceGenerator {
         }
 
         // ====== ESTANTES ======
-        if (b.estantesActivos && b.numEstantes > 0) {
-            String matEstExt = safeId(b.materialEstanteExteriorId, b.materialEstructuraId);
-            String matEstInt = safeId(b.materialEstanteInteriorId, b.materialEstructuraId);
+            if (b.estantesActivos && b.numEstantes > 0) {
+         String matEstExt = safeId(b.materialEstanteExteriorId);
+         String matEstInt = safeId(b.materialEstanteInteriorId);
 
-            // Estante normalmente lleva canto SOLO al frente
-            piezas.add(pieceConCantoFrontalLargo("Estante (Ext)", matEstExt, b.numEstantes, anchoInterno, b.fondoMm));
-            piezas.add(pieceConCantoFrontalLargo("Estante (Int)", matEstInt, b.numEstantes, anchoInterno, b.fondoMm));
-        }
+         if (matEstExt != null) {
+             piezas.add(pieceConCantoFrontalLargo("Estante (Ext)", matEstExt, b.numEstantes, anchoInterno, b.fondoMm));
+         }
+         if (matEstInt != null) {
+             piezas.add(pieceConCantoFrontalLargo("Estante (Int)", matEstInt, b.numEstantes, anchoInterno, b.fondoMm));
+         }
+     }
+
 
         // ====== PUERTAS (OVERLAY) ======
         if (b.puertasActivas && b.numPuertas > 0) {
             int num = b.numPuertas;
 
-            // Puerta overlay: usa dimensiones EXTERNAS
             int altoPuerta = b.altoMm - (REVEAL_BORDE_MM * 2);
 
-            // total reveals horizontales = borde izq + borde der + entre puertas
             int revealsHoriz = (REVEAL_BORDE_MM * 2) + (REVEAL_ENTRE_MM * (num - 1));
             int anchoPuerta = (b.anchoMm - revealsHoriz) / num;
 
@@ -87,15 +89,20 @@ public class BoxPieceGenerator {
                 throw new IllegalArgumentException("Puertas inválidas: revise dimensiones/reveals/numPuertas.");
             }
 
-            String matPuertaExt = safeId(b.materialPuertaExteriorId, b.materialEstructuraId);
-            String matPuertaInt = safeId(b.materialPuertaInteriorId, b.materialEstructuraId);
+            String matPuertaExt = safeId(b.materialPuertaExteriorId);
+            String matPuertaInt = safeId(b.materialPuertaInteriorId);
 
-            // Canto perimetral completo (4 lados)
-            for (int i = 1; i <= num; i++) {
-                piezas.add(pieceConCantoPerimetral("Puerta " + i + " (Ext)", matPuertaExt, 1, altoPuerta, anchoPuerta));
-                piezas.add(pieceConCantoPerimetral("Puerta " + i + " (Int)", matPuertaInt, 1, altoPuerta, anchoPuerta));
+            // ✅ Exterior (solo si el checkbox está activo)
+            if (matPuertaExt != null) {
+                piezas.add(pieceConCantoPerimetral("Puerta (Ext)", matPuertaExt, num, altoPuerta, anchoPuerta));
+            }
+
+            // ✅ Interior (solo si el checkbox está activo)
+            if (matPuertaInt != null) {
+                piezas.add(pieceConCantoPerimetral("Puerta (Int)", matPuertaInt, num, altoPuerta, anchoPuerta));
             }
         }
+
 
 
         // ====== GAVETAS (FRENTES OVERLAY dentro del hueco) ======
@@ -119,46 +126,55 @@ public class BoxPieceGenerator {
                 throw new IllegalArgumentException("Caja de gaveta inválida: revise holguras/fondo/ancho.");
             }
 
-            String matGavExt = safeId(b.materialGavetaExteriorId, b.materialEstructuraId);
-            String matGavInt = safeId(b.materialGavetaInteriorId, b.materialEstructuraId);
+            String matGavExt = safeId(b.materialGavetaExteriorId);
+            String matGavInt = safeId(b.materialGavetaInteriorId);
 
-            for (int i = 1; i <= num; i++) {
+            // ✅ Frentes (agrupados)
+            if (matGavExt != null) {
+                piezas.add(pieceConCantoPerimetral("Frente gaveta (Ext)", matGavExt, num, altoFrente, anchoFrente));
+            }
+            if (matGavInt != null) {
+                piezas.add(pieceConCantoPerimetral("Frente gaveta (Int)", matGavInt, num, altoFrente, anchoFrente));
+            }
 
-                // ✅ Frente siempre (ext/int según selección ya viene en matGavExt/matGavInt)
-                piezas.add(pieceConCantoPerimetral("Frente gaveta " + i + " (Ext)", matGavExt, 1, altoFrente, anchoFrente));
-                piezas.add(pieceConCantoPerimetral("Frente gaveta " + i + " (Int)", matGavInt, 1, altoFrente, anchoFrente));
+            // ✅ Caja (depende del tipo)
+            // Si no hay material interior, no se puede fabricar caja (usted puede cambiar esta regla si quiere)
+            if (matGavInt == null) {
+                return piezas; // solo frentes, si aplica
+            }
 
-                switch (b.tipoGaveta) {
+            switch (b.tipoGaveta) {
 
-                    case COCINA -> {
-                        // ✅ Cocina: SOLO "piso" + "atrás" (sin laterales)
-                        piezas.add(new Piece("Gaveta " + i + " - Frente/Atras", matGavInt, 1, altoCaja, anchoCaja));
-                        piezas.add(new Piece("Gaveta " + i + " - Piso", matGavInt, 1, anchoCaja, fondoCaja));
-                    }
+                case COCINA -> {
+                    // ✅ Cocina: SOLO piso + frente/atrás (sin laterales)
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
+                }
 
-                    case CLOSET -> {
-                        // ✅ Closet: caja completa
-                        piezas.add(new Piece("Gaveta " + i + " - Laterales", matGavInt, 2, altoCaja, fondoCaja));
-                        piezas.add(new Piece("Gaveta " + i + " - Frente/Atras", matGavInt, 1, altoCaja, anchoCaja));
-                        piezas.add(new Piece("Gaveta " + i + " - Piso", matGavInt, 1, anchoCaja, fondoCaja));
-                    }
+                case CLOSET -> {
+                    // ✅ Closet: caja completa
+                    piezas.add(new Piece("Gaveta - Laterales",    matGavInt, 2 * num, altoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
+                }
 
-                    case BANO -> {
-                        // ✅ Baño: caja completa (aquí puede ajustar luego si ocupa refuerzos)
-                        piezas.add(new Piece("Gaveta " + i + " - Laterales", matGavInt, 2, altoCaja, fondoCaja));
-                        piezas.add(new Piece("Gaveta " + i + " - Frente/Atras", matGavInt, 1, altoCaja, anchoCaja));
-                        piezas.add(new Piece("Gaveta " + i + " - Piso", matGavInt, 1, anchoCaja, fondoCaja));
-                    }
+                case BANO -> {
+                    // ✅ Baño: caja completa (ajuste si necesita refuerzos)
+                    piezas.add(new Piece("Gaveta - Laterales",    matGavInt, 2 * num, altoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
                 }
             }
         }
+
         return piezas;
     }
 
-    private static String safeId(String preferred, String fallback) {
-        if (preferred == null || preferred.trim().isEmpty()) return fallback;
+    private static String safeId(String preferred) {
+        if (preferred == null || preferred.trim().isEmpty()) return null;
         return preferred.trim();
     }
+
 
     // Canto al frente: por convención, "frente" lo marcamos en el lado LARGO (largoMm)
     private static Piece pieceConCantoFrontalLargo(String nombre, String materialId, int cantidad, int largoMm, int anchoMm) {

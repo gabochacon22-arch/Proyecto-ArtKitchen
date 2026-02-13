@@ -35,15 +35,16 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     private boolean updatingIvi = false;
 
     // filas editables (sección B)
+    private static final int ROW_A_TOTAL       = 8;   // Total Sección A (según su formato)
     private static final int ROW_B_SOBRE       = 10;
     private static final int ROW_B_SALPICADERO = 11;
     private static final int ROW_B_ISLA        = 12;
     private static final int ROW_B_CASCADA     = 13;
     private static final int ROW_B_CONTRATAPA  = 14;
     private static final int ROW_B_HUECO       = 15;
-    private static final int ROW_B_TOTAL = 17;   // "Total" de sección B
-    private static final int ROW_TOTAL_FINAL = 18; // "Total" final amarillo (si lo usa)
-
+    private static final int ROW_B_TRANSPORTE  = 16;  // Transporte (Sección B)
+    private static final int ROW_B_TOTAL       = 17;   // "Total" de sección B
+    private static final int ROW_TOTAL_FINAL   = 18; // "Total" final amarillo (si lo usa)
 
     private MaterialCatalog materialCatalog;
     private ModuleCatalog moduleCatalog;
@@ -70,6 +71,14 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
             @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { run(); }
             @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { run(); }
         });
+        
+        txt_transpXkmRecorridoEncimera.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+        private void run() { recalcularTodo(); }
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { run(); }
+        });
+
     }
 
     private String money(double v) {
@@ -81,34 +90,41 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
             if (updatingIvi) return;
             if (e.getType() != javax.swing.event.TableModelEvent.UPDATE) return;
 
-            // Swing puede reportar columna -1 (ALL_COLUMNS)
-            int col = e.getColumn();
-            if (col != 0 && col != javax.swing.event.TableModelEvent.ALL_COLUMNS) return;
-
             int row = e.getFirstRow();
-            if (!esFilaSeccionB(row)) return;
+            int col = e.getColumn(); // puede ser -1 (ALL_COLUMNS)
+
+            // Sección B (incluye transporte)
+            if (!esFilaSeccionBParaRecalculo(row)) return;
+
+            // Si es ALL_COLUMNS, se trata como que hay que recalcular
+            boolean col0 = (col == 0);
+            boolean col2 = (col == 2);
+            boolean all  = (col == javax.swing.event.TableModelEvent.ALL_COLUMNS);
+
+            if (!(col0 || col2 || all)) return;
 
             try {
                 updatingIvi = true;
 
-                // Cantidad (mL) escrita por el usuario
-                double cant = parseDoubleFlexible(modelo.getValueAt(row, 0));
+                // 1) Si modificó col 0 en filas 10..15 => recalcular precio * cantidad
+                if ((col0 || all) && esFilaSeccionBCantidad(row)) {
 
-                // Precio unitario por mL según el rubro
-                String detalle = String.valueOf(modelo.getValueAt(row, 1));
-                double precioUnit = precioUnitarioIvi(detalle);
+                    double cant = parseDoubleFlexible(modelo.getValueAt(row, 0));
 
-                // Total rubro -> columna 2
-                double total = cant * precioUnit;
-                modelo.setValueAt(money(total), row, 2);
+                    String detalle = String.valueOf(modelo.getValueAt(row, 1));
+                    double precioUnit = precioUnitarioIvi(detalle);
 
-                // Total sección B -> fila 17 col 2
+                    double total = cant * precioUnit;
+                    modelo.setValueAt(money(total), row, 2);
+                }
+
+                // 2) Si modificó col 2 (o cualquier cambio) => recalcular Total B
                 recalcularTotalSeccionB(modelo);
 
-                // ✅ si usted quiere que el TOTAL final (fila 18) sume A + B:
-                // double totalA = parseMoney(String.valueOf(modelo.getValueAt(8, 2))); // "Total" sección A
-                // double totalB = parseMoney(String.valueOf(modelo.getValueAt(ROW_B_TOTAL, 2)));
-                // modelo.setValueAt(money(totalA + totalB), ROW_TOTAL_FINAL, 2);
+                // 3) Total final = Total A + Total B
+                double totalA = parseMoney(String.valueOf(modelo.getValueAt(ROW_A_TOTAL, 2)));
+                double totalB = parseMoney(String.valueOf(modelo.getValueAt(ROW_B_TOTAL, 2)));
+                modelo.setValueAt(money(totalA + totalB), ROW_TOTAL_FINAL, 2);
 
             } finally {
                 updatingIvi = false;
@@ -116,12 +132,19 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
         });
     }
     
-    private double precioUnitarioIvi(String detalle) {
-        // ✅ Ponga aquí sus precios reales (los mismos del Excel)
-        // Ejemplo basado en su screenshot:
-        // 3,28 mL -> ₡608 440 => precio = 185 500 por mL
-        // 1,38 mL -> ₡256 846,15 => precio ≈ 186 120,40 por mL
+    private boolean esFilaSeccionBCantidad(int row) {
+        // filas con mL (10..15)
+        return row >= ROW_B_SOBRE && row <= ROW_B_HUECO;
+    }
 
+    private boolean esFilaSeccionBParaRecalculo(int row) {
+        // filas que afectan total B (10..16, incluye transporte)
+        return row >= ROW_B_SOBRE && row <= ROW_B_TRANSPORTE;
+    }
+
+
+    
+    private double precioUnitarioIvi(String detalle) {
         detalle = detalle.toLowerCase();
 
         if (detalle.contains("sobre o encimera")) return 185500.0;
@@ -141,11 +164,14 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
 
     private void recalcularTotalSeccionB(DefaultTableModel modelo) {
         double suma = 0.0;
-        for (int r = ROW_B_SOBRE; r <= ROW_B_HUECO; r++) { // ✅ incluye hueco
+
+        for (int r = ROW_B_SOBRE; r <= ROW_B_TRANSPORTE; r++) {
             suma += parseMoney(String.valueOf(modelo.getValueAt(r, 2)));
         }
+
         modelo.setValueAt(money(suma), ROW_B_TOTAL, 2);
     }
+
 
     private double parseDoubleFlexible(Object v) {
         if (v == null) return 0.0;
@@ -192,20 +218,49 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     }
         
     private void recalcularTodo() {
-        double km = 0.0;
+        double kmMob = 0.0;
+        double kmEnc = 0.0;
+
         try {
-            km = parseKm(txt_transpXkmRecorridoMobilario.getText());
+            kmMob = parseKm(txt_transpXkmRecorridoMobilario.getText());
+            kmEnc = parseKm(txt_transpXkmRecorridoEncimera.getText());
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         double precioGasConIva = modelo.presupuestos.GasolinaStore.getPrecioConIva();
-        double transporte = km * precioGasConIva;
 
-        totalEmpresaConIvaAcumulado = sumarColumnaComoDouble(4); // Total (empresa con IVA)
-        actualizarResumenCliente(totalEmpresaConIvaAcumulado, transporte);
+        // Transporte mobiliario (va en Sección A)
+        double transporteMob = kmMob * precioGasConIva;
+
+        // Transporte encimera (va en Sección B)
+        double transporteEnc = kmEnc * precioGasConIva;
+
+        // Total empresa (sus módulos en la tabla izquierda)
+        totalEmpresaConIvaAcumulado = sumarColumnaComoDouble(4);
+
+        // 1) Actualiza Sección A (incluye transporte mobiliario)
+        actualizarResumenCliente(totalEmpresaConIvaAcumulado, transporteMob);
+
+        // 2) Escribe transporte encimera en Sección B (fila 16 col 2)
+        updatingIvi = true;
+        try {
+            modeloCliente.setValueAt(money(transporteEnc), ROW_B_TRANSPORTE, 2);
+
+            // 3) Recalcula Total Sección B (fila 17)
+            recalcularTotalSeccionB(modeloCliente);
+
+            // 4) Total final = Total A + Total B
+            double totalA = parseMoney(String.valueOf(modeloCliente.getValueAt(ROW_A_TOTAL, 2)));
+            double totalB = parseMoney(String.valueOf(modeloCliente.getValueAt(ROW_B_TOTAL, 2)));
+
+            modeloCliente.setValueAt(money(totalA + totalB), ROW_TOTAL_FINAL, 2);
+        } finally {
+            updatingIvi = false;
+        }
     }
+
 
     
     private void initData() {
@@ -445,9 +500,9 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 633, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(btn_agregar, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jComboBox1, 0, 130, Short.MAX_VALUE)
                             .addComponent(jLabel1)
+                            .addComponent(jComboBox1, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(btn_agregar, javax.swing.GroupLayout.DEFAULT_SIZE, 150, Short.MAX_VALUE)
                             .addComponent(btn_eliminar, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -457,9 +512,9 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(txt_transpXkmRecorridoEncimera, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(txt_transpXkmRecorridoMobilario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addGap(29, 29, 29)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 44, Short.MAX_VALUE)
                 .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(120, Short.MAX_VALUE))
+                .addGap(85, 85, 85))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
