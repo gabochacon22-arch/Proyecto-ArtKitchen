@@ -49,6 +49,11 @@ public class BoxModel {
     public String materialGavetaInteriorId;
     
     public TipoGaveta tipoGaveta = TipoGaveta.COCINA; // default
+    
+    // Refuerzos (tiras de melamina)
+    public boolean refuerzosActivos = false;
+    public int numRefuerzos = 0;
+
 
 
     public void validar() {

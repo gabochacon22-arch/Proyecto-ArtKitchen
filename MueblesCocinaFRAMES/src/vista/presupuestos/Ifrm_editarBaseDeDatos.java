@@ -25,6 +25,8 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
 
     private MaterialCatalog materialCatalog;
     private final FurnitureCostCalculator calc = new FurnitureCostCalculator();
+    private static final Path EXCEL_DESTINO = Path.of("data", "BD_Precios.xlsx");
+
 
 
     public Ifrm_editarBaseDeDatos() {
@@ -250,6 +252,23 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         return "true".equalsIgnoreCase(String.valueOf(v));
     }
     
+    private void validarExcelBDPrecios(File excelFile) throws Exception {
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(excelFile);
+             org.apache.poi.ss.usermodel.Workbook wb = org.apache.poi.ss.usermodel.WorkbookFactory.create(fis)) {
+
+            org.apache.poi.ss.usermodel.Sheet sheet = wb.getSheet("BD Precios");
+            if (sheet == null) sheet = wb.getSheet("BD PRECIOS");
+
+            if (sheet == null) {
+                throw new IllegalArgumentException("El archivo no contiene la hoja 'BD Precios'.");
+            }
+
+            // Si quiere ser más estricto, también valide que exista la columna "Precio F AK"
+            // (su loader ya lo busca, pero aquí lo detecta antes de reemplazar el archivo).
+        }
+    }
+
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -260,6 +279,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         btn_guardarCambios = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTable1 = new javax.swing.JTable();
+        btn_actualizarExcel = new javax.swing.JButton();
 
         setClosable(true);
         setIconifiable(true);
@@ -301,21 +321,29 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         ));
         jScrollPane1.setViewportView(jTable1);
 
+        btn_actualizarExcel.setText("jButton1");
+        btn_actualizarExcel.addActionListener(this::btn_actualizarExcelActionPerformed);
+
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(69, 69, 69)
-                .addComponent(btn_eliminar)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btn_editar)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btn_guardarCambios)
-                .addContainerGap(463, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jScrollPane1))
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 811, Short.MAX_VALUE))
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(69, 69, 69)
+                        .addComponent(btn_eliminar)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(btn_editar)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(btn_guardarCambios))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(86, 86, 86)
+                        .addComponent(btn_actualizarExcel)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -326,8 +354,10 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
                     .addComponent(btn_editar)
                     .addComponent(btn_guardarCambios))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 445, Short.MAX_VALUE)
-                .addContainerGap())
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 210, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 172, Short.MAX_VALUE)
+                .addComponent(btn_actualizarExcel)
+                .addGap(46, 46, 46))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -359,8 +389,47 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         onGuardarCambios();
     }//GEN-LAST:event_btn_guardarCambiosActionPerformed
 
+    private void btn_actualizarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_actualizarExcelActionPerformed
+       javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setDialogTitle("Seleccione el Excel actualizado (BD Precios)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Excel (*.xlsx)", "xlsx"));
+
+        int r = fc.showOpenDialog(this);
+        if (r != javax.swing.JFileChooser.APPROVE_OPTION) return;
+
+        File selected = fc.getSelectedFile();
+        if (selected == null || !selected.exists()) {
+            JOptionPane.showMessageDialog(this, "Archivo inválido.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        try {
+            Files.createDirectories(EXCEL_DESTINO.getParent());
+
+            // 1) (Opcional pero recomendado) validar que trae la hoja "BD Precios"
+            validarExcelBDPrecios(selected);
+
+            // 2) Copiar y reemplazar el anterior
+            Files.copy(selected.toPath(), EXCEL_DESTINO, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            JOptionPane.showMessageDialog(this,
+                    "Excel actualizado correctamente.\nSe guardó en:\n" + EXCEL_DESTINO.toString(),
+                    "OK", JOptionPane.INFORMATION_MESSAGE);
+
+            // 3) (Opcional) Si quiere, aquí podría notificar a Ifrm_CrearModulos que recargue el combo.
+            // En la práctica, con solo reabrir el formulario o volver a entrar, ya carga el nuevo archivo.
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this,
+                    "No se pudo actualizar el Excel:\n" + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btn_actualizarExcelActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btn_actualizarExcel;
     private javax.swing.JButton btn_editar;
     private javax.swing.JButton btn_eliminar;
     private javax.swing.JButton btn_guardarCambios;

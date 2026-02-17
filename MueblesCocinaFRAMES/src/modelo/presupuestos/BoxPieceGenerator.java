@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BoxPieceGenerator {
+    
+    
 
     // Ajustes (puede afinarlos según cómo fabriquen)
     private static final int HOLGURA_PUERTA_MM = 2;            // separación perimetral y entre puertas
@@ -13,9 +15,11 @@ public class BoxPieceGenerator {
     // “Reveals” (separaciones visibles). Ajuste a su gusto.
     private static final int REVEAL_BORDE_MM = 2;     // separación contra bordes externos
     private static final int REVEAL_ENTRE_MM = 2;     // separación entre puertas / entre frentes
+    
+    private static final int REFUERZO_ANCHO_MM = 100; // 10 cm
+    private static final String REFUERZO_MATERIAL_ID = "MELAMINA_18_BLANCO";
 
-
-
+    
 
     public List<Piece> generar(BoxModel b) {
         b.validar();
@@ -63,18 +67,28 @@ public class BoxPieceGenerator {
         }
 
         // ====== ESTANTES ======
-            if (b.estantesActivos && b.numEstantes > 0) {
-         String matEstExt = safeId(b.materialEstanteExteriorId);
-         String matEstInt = safeId(b.materialEstanteInteriorId);
+        if (b.estantesActivos && b.numEstantes > 0) {
+            String matEstExt = safeId(b.materialEstanteExteriorId);
+            String matEstInt = safeId(b.materialEstanteInteriorId);
 
-         if (matEstExt != null) {
-             piezas.add(pieceConCantoFrontalLargo("Estante (Ext)", matEstExt, b.numEstantes, anchoInterno, b.fondoMm));
-         }
-         if (matEstInt != null) {
-             piezas.add(pieceConCantoFrontalLargo("Estante (Int)", matEstInt, b.numEstantes, anchoInterno, b.fondoMm));
-         }
-     }
-
+            if (matEstExt != null) {
+                piezas.add(pieceConCantoFrontalLargo("Estante (Ext)", matEstExt, b.numEstantes, anchoInterno, b.fondoMm));
+            }
+            if (matEstInt != null) {
+                piezas.add(pieceConCantoFrontalLargo("Estante (Int)", matEstInt, b.numEstantes, anchoInterno, b.fondoMm));
+            }
+        }  
+        // ===== REFUERZOS =====
+        // Piezas tipo “tira”: largo = anchoInterno, ancho = 100mm, material = melamina
+        if (b.refuerzosActivos && b.numRefuerzos >= 2) {
+            piezas.add(new Piece(
+                "Refuerzo",
+                REFUERZO_MATERIAL_ID,
+                b.numRefuerzos,
+                anchoInterno,          // largo variable del módulo
+                REFUERZO_ANCHO_MM      // 10cm fijo
+            ));
+        }
 
         // ====== PUERTAS (OVERLAY) ======
         if (b.puertasActivas && b.numPuertas > 0) {
