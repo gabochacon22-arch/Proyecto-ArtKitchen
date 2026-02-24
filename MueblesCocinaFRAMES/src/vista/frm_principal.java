@@ -68,7 +68,7 @@ public class frm_principal extends javax.swing.JFrame {
             {
                 try {
                     // Usar la ruta relativa dentro de la carpeta 'src'
-                    image = ImageIO.read(getClass().getResource("/Imagenes/ArtkitchenLogoOscuro.png"));
+                    image = ImageIO.read(getClass().getResource("/imagenes/ArtkitchenLogoOscuro.png"));
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -102,7 +102,7 @@ public class frm_principal extends javax.swing.JFrame {
         jPanel1.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 0, 0, new java.awt.Color(0, 0, 0)));
 
         btn_menu.setBackground(new java.awt.Color(248, 166, 31));
-        btn_menu.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/tres_botones-removebg-preview (1).png"))); // NOI18N
+        btn_menu.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/tres_botones-removebg-preview (1).png"))); // NOI18N
         btn_menu.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_menu.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -131,7 +131,7 @@ public class frm_principal extends javax.swing.JFrame {
 
         btn_despieces.setBackground(new java.awt.Color(226, 166, 67));
         btn_despieces.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        btn_despieces.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/despieceIcono-removebg-preview.png"))); // NOI18N
+        btn_despieces.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/despieceIcono-removebg-preview.png"))); // NOI18N
         btn_despieces.setText("Despieces");
         btn_despieces.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_despieces.addActionListener(new java.awt.event.ActionListener() {
@@ -142,7 +142,7 @@ public class frm_principal extends javax.swing.JFrame {
 
         btn_presupuesto.setBackground(new java.awt.Color(226, 166, 67));
         btn_presupuesto.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        btn_presupuesto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/dinero.png"))); // NOI18N
+        btn_presupuesto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/dinero.png"))); // NOI18N
         btn_presupuesto.setText("Presupuesto");
         btn_presupuesto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_presupuesto.addActionListener(new java.awt.event.ActionListener() {
@@ -177,7 +177,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_cocinas.setBackground(new java.awt.Color(94, 94, 93));
         btn_cocinas.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btn_cocinas.setForeground(new java.awt.Color(255, 255, 255));
-        btn_cocinas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/icons8-cocina-60.png"))); // NOI18N
+        btn_cocinas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/icons8-cocina-60.png"))); // NOI18N
         btn_cocinas.setText("Cocinas");
         btn_cocinas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_cocinas.addActionListener(new java.awt.event.ActionListener() {
@@ -189,7 +189,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_baños.setBackground(new java.awt.Color(94, 94, 93));
         btn_baños.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btn_baños.setForeground(new java.awt.Color(255, 255, 255));
-        btn_baños.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/baños.png"))); // NOI18N
+        btn_baños.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/baños.png"))); // NOI18N
         btn_baños.setText("Baños");
         btn_baños.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_baños.addActionListener(new java.awt.event.ActionListener() {
@@ -201,7 +201,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_closets.setBackground(new java.awt.Color(94, 94, 93));
         btn_closets.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btn_closets.setForeground(new java.awt.Color(255, 255, 255));
-        btn_closets.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/icons8-armario-60.png"))); // NOI18N
+        btn_closets.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/icons8-armario-60.png"))); // NOI18N
         btn_closets.setText("Closets");
         btn_closets.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_closets.addActionListener(new java.awt.event.ActionListener() {
@@ -252,7 +252,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_calcularPresupuesto1.setBackground(new java.awt.Color(40, 40, 38));
         btn_calcularPresupuesto1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btn_calcularPresupuesto1.setForeground(new java.awt.Color(255, 255, 255));
-        btn_calcularPresupuesto1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Imagenes/calcularPresupuesto.png"))); // NOI18N
+        btn_calcularPresupuesto1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/calcularPresupuesto.png"))); // NOI18N
         btn_calcularPresupuesto1.setText("<html><center>Presupuesto<br>Módulos<br>Creados</center></html> ");
         btn_calcularPresupuesto1.setToolTipText("");
         btn_calcularPresupuesto1.addActionListener(new java.awt.event.ActionListener() {

@@ -56,7 +56,7 @@
   <SubComponents>
     <Container class="javax.swing.JDesktopPane" name="dkp_principal">
       <AuxValues>
-        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JDesktopPane(){&#xa;    private Image image;&#xa;    {&#xa;        try {&#xa;            // Usar la ruta relativa dentro de la carpeta &apos;src&apos;&#xa;            image = ImageIO.read(getClass().getResource(&quot;/Imagenes/ArtkitchenLogoOscuro.png&quot;));&#xa;        } catch (IOException e) {&#xa;            e.printStackTrace();&#xa;        }&#xa;    }&#xa;&#xa;    @Override&#xa;    protected void paintComponent(Graphics g) {&#xa;        super.paintComponent(g);&#xa;        g.drawImage(image, 0, 0, getWidth(), getHeight(), this);&#xa;    }&#xa;}"/>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new javax.swing.JDesktopPane(){&#xa;    private Image image;&#xa;    {&#xa;        try {&#xa;            // Usar la ruta relativa dentro de la carpeta &apos;src&apos;&#xa;            image = ImageIO.read(getClass().getResource(&quot;/imagenes/ArtkitchenLogoOscuro.png&quot;));&#xa;        } catch (IOException e) {&#xa;            e.printStackTrace();&#xa;        }&#xa;    }&#xa;&#xa;    @Override&#xa;    protected void paintComponent(Graphics g) {&#xa;        super.paintComponent(g);&#xa;        g.drawImage(image, 0, 0, getWidth(), getHeight(), this);&#xa;    }&#xa;}"/>
       </AuxValues>
 
       <Layout>
@@ -127,7 +127,7 @@
                   <Color blue="1f" green="a6" red="f8" type="rgb"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/tres_botones-removebg-preview (1).png"/>
+                  <Image iconType="3" name="/imagenes/tres_botones-removebg-preview (1).png"/>
                 </Property>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
                   <Color id="Hand Cursor"/>
@@ -181,7 +181,7 @@
                   <Font name="Segoe UI" size="14" style="1"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/despieceIcono-removebg-preview.png"/>
+                  <Image iconType="3" name="/imagenes/despieceIcono-removebg-preview.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="Despieces"/>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
@@ -201,7 +201,7 @@
                   <Font name="Segoe UI" size="14" style="1"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/dinero.png"/>
+                  <Image iconType="3" name="/imagenes/dinero.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="Presupuesto"/>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
@@ -262,7 +262,7 @@
                   <Color blue="ff" green="ff" red="ff" type="rgb"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/icons8-cocina-60.png"/>
+                  <Image iconType="3" name="/imagenes/icons8-cocina-60.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="Cocinas"/>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
@@ -285,7 +285,7 @@
                   <Color blue="ff" green="ff" red="ff" type="rgb"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/ba&#xf1;os.png"/>
+                  <Image iconType="3" name="/imagenes/ba&#xf1;os.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="Ba&#xf1;os"/>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
@@ -308,7 +308,7 @@
                   <Color blue="ff" green="ff" red="ff" type="rgb"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/icons8-armario-60.png"/>
+                  <Image iconType="3" name="/imagenes/icons8-armario-60.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="Closets"/>
                 <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
@@ -335,13 +335,13 @@
             <DimensionLayout dim="0">
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" attributes="0">
-                      <EmptySpace pref="8" max="32767" attributes="0"/>
+                      <EmptySpace pref="9" max="32767" attributes="0"/>
                       <Group type="103" groupAlignment="0" max="-2" attributes="0">
                           <Component id="btn_calcularPresupuesto1" max="32767" attributes="0"/>
                           <Component id="btn_editarBaseDatos" alignment="0" max="32767" attributes="0"/>
                           <Component id="btn_calcularPresupuesto" alignment="0" max="32767" attributes="0"/>
                       </Group>
-                      <EmptySpace pref="8" max="32767" attributes="0"/>
+                      <EmptySpace pref="9" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -393,7 +393,7 @@
                   <Color blue="ff" green="ff" red="ff" type="rgb"/>
                 </Property>
                 <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-                  <Image iconType="3" name="/Imagenes/calcularPresupuesto.png"/>
+                  <Image iconType="3" name="/imagenes/calcularPresupuesto.png"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;Presupuesto&lt;br&gt;M&#xf3;dulos&lt;br&gt;Creados&lt;/center&gt;&lt;/html&gt; "/>
                 <Property name="toolTipText" type="java.lang.String" value=""/>
