@@ -6,6 +6,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.List;
 import javax.swing.JOptionPane;
+import modelo.despieces.ReglasModulos;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -408,10 +409,11 @@ public class BotonesDespieces {
                 int anchoModulo = 0;
                 String modName = me.getModulo();
 
-                if (modName.toLowerCase().matches("modulo\\s*\\d*p.*")) {
-                    if (descripcion.equalsIgnoreCase("Puertas")) {
-                        largoModulo = 0;
-                        anchoModulo = (me.getAncho() - 6) / 2;
+                if (modName.toLowerCase().matches(".*\\d*\\s*modulo\\s*\\d*p.*")) {
+                    int cantPuertas = ReglasModulos.extraerCantidad(modName, 1);
+                    if (descripcion.equalsIgnoreCase("Puertas") || descripcion.equalsIgnoreCase("Puerta")) {
+                        largoModulo = 739;
+                        anchoModulo = ReglasModulos.calcularAnchoPuerta(me.getAncho(), cantPuertas);
                     } else if (descripcion.equalsIgnoreCase("Filler")) {
                         largoModulo = me.getAltura() + 100;
                         anchoModulo = 80;
@@ -439,9 +441,10 @@ public class BotonesDespieces {
                     }
                 }
                 if (modName.toLowerCase().matches(".*\\d*\\s*aereo\\s*\\d*p.*")) {
-                    if (descripcion.equalsIgnoreCase("Puertas")) {
+                    int cantPuertas = ReglasModulos.extraerCantidad(modName, 1);
+                    if (descripcion.equalsIgnoreCase("Puertas") || descripcion.equalsIgnoreCase("Puerta")) {
                         largoModulo = 0;
-                        anchoModulo = (me.getAncho() - 6) / 2;
+                        anchoModulo = ReglasModulos.calcularAnchoPuerta(me.getAncho(), cantPuertas);
                     } else if (descripcion.equalsIgnoreCase("Filler")) {
                         largoModulo = me.getAltura();
                         anchoModulo = 80;

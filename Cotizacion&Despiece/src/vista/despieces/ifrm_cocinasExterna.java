@@ -162,7 +162,7 @@ public class ifrm_cocinasExterna extends javax.swing.JInternalFrame {
     }*/
     private void inicializarPiezasPorModulo() {
         HashMap<String, Integer> moduloPuertas = new HashMap<>();
-        moduloPuertas.put("Puertas", 2);
+        moduloPuertas.put("Puertas", 1);
         moduloPuertas.put("Filler", 1);
         moduloPuertas.put("Decorativo", 1);
         piezasPorModulo.put("modulo p", moduloPuertas);
