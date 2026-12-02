@@ -3,6 +3,7 @@ package vista.despieces;
 import java.awt.BorderLayout;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import modelo.despieces.ReglasModulos;
 
 public class ifrm_cocinas extends javax.swing.JInternalFrame {
     boolean bloquearTab = false;

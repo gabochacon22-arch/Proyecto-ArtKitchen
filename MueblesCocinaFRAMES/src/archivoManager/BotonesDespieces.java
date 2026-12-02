@@ -51,15 +51,12 @@ public class BotonesDespieces {
                     } else if (descripcion.equalsIgnoreCase("Refuerzos")) {
                         largoModulo = me.getAncho() - 36;
                         anchoModulo = 100;
-                    } else if (descripcion.equalsIgnoreCase("Fondo de gaveta")) {
-                        largoModulo = me.getAncho() - 36 - 75;
-                        anchoModulo = 493;
                     } else if (descripcion.equalsIgnoreCase("Respaldo")) {
                         largoModulo = me.getAltura() - 36;
                         anchoModulo = me.getAncho() - 36;
                     }
                 }
-
+                    // AGREGAR AQUI LO De 2 O TRES GAVETAS
                 if (modName.toLowerCase().matches(".*\\d*\\s*modulo\\s*\\d*gav.*")) {
                     if (descripcion.equalsIgnoreCase("Piso")) {
                         largoModulo = me.getAncho();
@@ -164,7 +161,7 @@ public class BotonesDespieces {
                         largoModulo = me.getAncho() - 36;
                         anchoModulo = me.getProfundidad();
                     } else if (descripcion.equalsIgnoreCase("Laterales")) {
-                        largoModulo = me.getAncho();
+                        largoModulo = me.getAltura();
                         anchoModulo = me.getProfundidad();
                     } else if (descripcion.equalsIgnoreCase("Respaldo")) {
                         largoModulo = me.getAncho() - 36;
@@ -306,17 +303,14 @@ public class BotonesDespieces {
                         largoModulo = me.getAncho() - 36;
                         anchoModulo = 100;
                     } else if (descripcion.equalsIgnoreCase("Fondo de gaveta")) {
-                        largoModulo = me.getAncho() - 36 - 75;
-                        anchoModulo = 493;
+                        largoModulo = 500 - 26;
+                        anchoModulo = me.getAncho() - 36 - 48;
                     } else if (descripcion.equalsIgnoreCase("F/A bajo")) {
-                        largoModulo = me.getAncho() - 36 - 87;
-                        anchoModulo = 70;
+                        largoModulo = 83;
+                        anchoModulo = me.getAncho() - 36- 48;
                     } else if (descripcion.equalsIgnoreCase("F/A alto")) {
-                        largoModulo = me.getAncho() - 36 - 87;
-                        anchoModulo = 182;
-                    } else if (descripcion.equalsIgnoreCase("Respaldo")) {
-                        largoModulo = me.getAltura() - 36;
-                        anchoModulo = me.getAncho() - 36;
+                        largoModulo = 184;
+                        anchoModulo = me.getAncho() - 36- 48;
                     }
                 }
 
@@ -335,7 +329,7 @@ public class BotonesDespieces {
                         anchoModulo = me.getAncho() - 36;
                     } else if (descripcion.equalsIgnoreCase("Filler bisagra")) {
                         anchoModulo = me.getAltura() - 36;
-                        largoModulo = 4;
+                        largoModulo = 40;
                     } else if (descripcion.equalsIgnoreCase("Frente falso")) {
                         largoModulo = 0;
                         anchoModulo = 0;
@@ -347,8 +341,8 @@ public class BotonesDespieces {
                         largoModulo = 100;
                         anchoModulo = me.getAncho() - 36;
                     } else if (descripcion.equalsIgnoreCase("Laterales")) {
-                        largoModulo = me.getAltura() - 18;
-                        anchoModulo = me.getProfundidad();
+                        largoModulo = me.getAltura();
+                        anchoModulo = 10;
                     } else if (descripcion.equalsIgnoreCase("Respaldo")) {
                         largoModulo = me.getAltura() - 36;
                         anchoModulo = me.getAncho() - 36;

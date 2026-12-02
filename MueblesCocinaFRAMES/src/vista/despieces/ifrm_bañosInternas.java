@@ -19,6 +19,7 @@ import javax.imageio.ImageIO;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import vista.ifrm_eleccionRuta;
+import modelo.despieces.ReglasModulos;
 
 public class ifrm_bañosInternas extends javax.swing.JInternalFrame {
     private DefaultListModel<String> listModel;
@@ -197,20 +198,26 @@ public class ifrm_bañosInternas extends javax.swing.JInternalFrame {
     }
 
     private HashMap<String, Integer> obtenerCantidadesAutomaticas(String nombreModulo, List<String> descripciones) {
-        for (String clave : piezasPorModulo.keySet()) {
-            if (nombreModulo.toLowerCase().contains(clave.toLowerCase())) {
-                HashMap<String, Integer> config = piezasPorModulo.get(clave);
-                HashMap<String, Integer> resultado = new HashMap<>();
-                for (String descripcion : descripciones) {
-                    Integer cantidad = config.getOrDefault(descripcion, 0);
-                    if (cantidad > 0) {
-                        resultado.put(descripcion, cantidad);
-                    }
+        String buscado = nombreModulo.toLowerCase().trim();
+        HashMap<String, Integer> config = piezasPorModulo.get(buscado);
+
+        if (config == null) {
+            for (String clave : piezasPorModulo.keySet()) {
+                if (buscado.contains(clave.toLowerCase())) {
+                    config = piezasPorModulo.get(clave);
+                    break;
                 }
-                return resultado;
             }
         }
-        return null; // No se encontró coincidencia
+        if (config == null) return null;
+
+        HashMap<String, Integer> resultado = new HashMap<>();
+        for (String descripcion : descripciones) {
+            int cantidad = config.getOrDefault(descripcion, 0);
+            // Se incluye aunque la base sea 0 si luego ajustarCantidades la actualiza
+            resultado.put(descripcion, cantidad);
+        }
+        return resultado;
     }
     
     private void actualizarLista(){
@@ -258,37 +265,16 @@ public class ifrm_bañosInternas extends javax.swing.JInternalFrame {
                 return;
             }
 
-            // Detectar si el nombre contiene un número de puertas (ej: "modulo 2p")
-            String descripcionUsuario = cbx_nomModulo.getSelectedItem().toString().toLowerCase().trim();
-            String moduloBase = descripcionUsuario;
-            int puertasExtraidas = -1;
-
-            Pattern patron = Pattern.compile("(modulo)\\s*(\\d+)p");
-            Matcher matcher = patron.matcher(descripcionUsuario);
-            if (matcher.find()) {
-                moduloBase = matcher.group(1) + " p"; // Resultado: "modulo p"
-                puertasExtraidas = Integer.parseInt(matcher.group(2)); // Resultado: número de puertas
-            }
+            // CAMBIO 1: reemplaza todo el bloque de descripcionUsuario, Pattern y Matcher
+            String moduloBase = ReglasModulos.obtenerModuloBase(modulo);
+            int cantidadExtraida = ReglasModulos.extraerCantidad(modulo, -1);
 
             // Obtener medidas
             int ancho = Integer.parseInt(txt_ancho.getText().trim());
             int altura = Integer.parseInt(txt_altura.getText().trim());
             int profundidad = Integer.parseInt(txt_profundidad.getText().trim());
 
-            // Validar riel
-            Object selectedRiel = cbx_riel.getSelectedItem();
             int riel = 0;
-            if (selectedRiel != null) {
-                try {
-                    riel = Integer.parseInt(selectedRiel.toString());
-                } catch (NumberFormatException ex) {
-                    JOptionPane.showMessageDialog(this, "Valor de riel no válido. Por favor, seleccione un número.");
-                    return;
-                }
-            } else {
-                JOptionPane.showMessageDialog(this, "Seleccione un valor para el riel.");
-                return;
-            }
 
             // Obtener color y grosor
             String color = txt_color.getText().trim();
@@ -314,19 +300,15 @@ public class ifrm_bañosInternas extends javax.swing.JInternalFrame {
                 return;
             }
 
-            // Ajustar cantidades si es un módulo con puertas dinámicas
-            HashMap<String, Integer> piezasBase = piezasPorModulo.get(moduloBase);
-            if (piezasBase != null) {
-                HashMap<String, Integer> piezasFinal = new HashMap<>(piezasBase);
-                if (puertasExtraidas > 0 && moduloBase.equals("modulo p")) {
-                    piezasFinal.put("Puertas", puertasExtraidas);
-                }
-                cantidades.putAll(piezasFinal); // Mezclar con las cantidades automáticas
+            // CAMBIO 2: reemplaza todo el bloque de piezasBase / piezasFinal / putAll
+            if (cantidadExtraida > 0) {
+                ReglasModulos.ajustarCantidades(moduloBase, cantidadExtraida, cantidades);
             }
+            cantidades.entrySet().removeIf(e -> e.getValue() <= 0);
 
             // Crear y guardar el objeto Despieces
             Despieces despiece = new Despieces(modulo, grosor, color, ancho, altura, profundidad, riel, opcionesSeleccionadas, cantidades);
-            despiece.setCantidades(cantidades); // Asignar cantidades
+            despiece.setCantidades(cantidades);
 
             modules.add(despiece);
 

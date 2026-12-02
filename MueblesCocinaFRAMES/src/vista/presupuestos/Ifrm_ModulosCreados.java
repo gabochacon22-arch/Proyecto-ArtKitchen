@@ -1,9 +1,13 @@
 package vista.presupuestos;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.pdf.PdfWriter;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,8 +34,14 @@ import java.io.FileInputStream;
 import org.apache.poi.ss.usermodel.*;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
+import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
+import javax.swing.JFileChooser;
 import javax.swing.JTable;
 import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import com.lowagie.text.Document;
+import java.awt.RenderingHints;
 
 
 
@@ -1090,26 +1100,81 @@ private String norm(String s) {
     }//GEN-LAST:event_txt_transpXkmRecorridoEncimeraActionPerformed
 
     private void btn_exportarPDFActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_exportarPDFActionPerformed
-        try {
-            JTable tabla = jtbl_presupuestoCliente;
+        JTable tabla = jtbl_presupuestoCliente;
 
-            // Ajusta a una página de ancho
-            JTable.PrintMode mode = JTable.PrintMode.FIT_WIDTH;
+        // Si hay una celda editándose, confirma el valor y quita la selección azul
+        if (tabla.isEditing()) {
+            tabla.getCellEditor().stopCellEditing();
+        }
+        tabla.clearSelection();
 
-            // Imprime (abre el diálogo). Ahí elige "Microsoft Print to PDF" / "Guardar como PDF"
-            boolean ok = tabla.print(mode);
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Guardar cotización como PDF");
+        fc.setFileFilter(new FileNameExtensionFilter("Archivos PDF (*.pdf)", "pdf"));
+        fc.setSelectedFile(new File("Cotizacion.pdf"));
 
-            if (ok) {
-                JOptionPane.showMessageDialog(this, "Listo. Seleccione el destino en el diálogo de impresión.");
-            } else {
-                JOptionPane.showMessageDialog(this, "Se canceló la exportación.");
-            }
-        } catch (PrinterException ex) {
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Error al exportar:\n" + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
         }
 
+        File archivo = fc.getSelectedFile();
+        if (!archivo.getName().toLowerCase().endsWith(".pdf")) {
+            archivo = new File(archivo.getParentFile(), archivo.getName() + ".pdf");
+        }
+
+        if (archivo.exists()) {
+            int resp = JOptionPane.showConfirmDialog(
+                    this,
+                    "El archivo ya existe. ¿Desea reemplazarlo?",
+                    "Confirmar",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (resp != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+            int ancho = tabla.getWidth() > 0 ? tabla.getWidth() : tabla.getPreferredSize().width;
+            int alto = tabla.getHeight() > 0 ? tabla.getHeight() : tabla.getPreferredSize().height;
+
+            // Renderizado a 3x para que el texto y los bordes salgan nítidos
+            int escala = 3;
+            BufferedImage img = new BufferedImage(ancho * escala, alto * escala, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g2 = img.createGraphics();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g2.setColor(Color.WHITE);
+            g2.fillRect(0, 0, ancho * escala, alto * escala);
+            g2.scale(escala, escala);
+            tabla.paint(g2);
+            g2.dispose();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(img, "png", baos);
+
+            Document doc = new Document(PageSize.LETTER, 36, 36, 36, 36);
+            try (FileOutputStream fos = new FileOutputStream(archivo)) {
+                PdfWriter.getInstance(doc, fos);
+                doc.open();
+
+                com.lowagie.text.Image pdfImg = com.lowagie.text.Image.getInstance(baos.toByteArray());
+                float anchoUtil = doc.getPageSize().getWidth() - 72;
+                float altoUtil = doc.getPageSize().getHeight() - 72;
+                pdfImg.scaleToFit(anchoUtil, altoUtil);
+                pdfImg.setAlignment(com.lowagie.text.Image.ALIGN_CENTER);
+                doc.add(pdfImg);
+
+                doc.close();
+            }
+
+            JOptionPane.showMessageDialog(this, "PDF guardado correctamente en:\n" + archivo.getAbsolutePath());
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error al exportar a PDF:\n" + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_btn_exportarPDFActionPerformed
 
 
