@@ -308,21 +308,33 @@ private String norm(String s) {
             if (col != 0) {
                 return; // solo Cant
             }
+            // Dentro de modelBdPrecios.addTableModelListener en initExtrasTable():
             try {
                 updatingExtras = true;
 
+                String precioTxt = String.valueOf(modelBdPrecios.getValueAt(row, 2)).trim();
                 double cant = parseDoubleFlexible(modelBdPrecios.getValueAt(row, 0));
 
-                // Si el precio dice "SIN PRECIO", parseMoney devolverá 0 con su lógica actual
-                double precio = parseMoney(String.valueOf(modelBdPrecios.getValueAt(row, 2)));
+                if (cant < 0) {
+                    cant = 0;
+                    modelBdPrecios.setValueAt(0, row, 0);
+                }
 
-                double total = cant * precio;
-                modelBdPrecios.setValueAt(money(total), row, 3);
-
+                if (precioTxt.equalsIgnoreCase("SIN PRECIO")) {
+                    if (cant > 0) {
+                        JOptionPane.showMessageDialog(this,
+                                "Este artículo no tiene precio asignado en el Excel.",
+                                "Aviso", JOptionPane.WARNING_MESSAGE);
+                        modelBdPrecios.setValueAt(0, row, 0);
+                    }
+                    modelBdPrecios.setValueAt(money(0.0), row, 3);
+                } else {
+                    double precio = parseMoneyFlexible(precioTxt);
+                    modelBdPrecios.setValueAt(money(cant * precio), row, 3);
+                }
             } finally {
                 updatingExtras = false;
             }
-
             recalcularTodo();
         });
     }
@@ -554,11 +566,14 @@ private String norm(String s) {
 
     private double parseDoubleFlexible(Object v) {
         if (v == null) return 0.0;
-        String s = v.toString().trim();
+        String s = v.toString().trim().replace(",", ".");
         if (s.isEmpty()) return 0.0;
-        s = s.replace(",", ".");
-        return Double.parseDouble(s);
-    }
+        try {
+            return Double.parseDouble(s);
+        } catch (NumberFormatException ex) {
+            return 0.0;
+        }
+    }   
 
     private void actualizarResumenCliente(double costoMaterialesConIvaEmpresa, double transporte) {
         DefaultTableModel modelo = (DefaultTableModel) jtbl_presupuestoCliente.getModel();
@@ -752,6 +767,7 @@ private String norm(String s) {
     private void hookButtons() {
         btn_agregar.addActionListener(e -> onAgregar());
         btn_eliminar.addActionListener(e -> onEliminar());
+        btn_refrescarExcel.addActionListener(e -> importarExcelBdPrecios());
     }
 
     private void onAgregar() {
@@ -925,16 +941,16 @@ private String norm(String s) {
         btn_agregar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btn_agregar.setForeground(new java.awt.Color(255, 255, 255));
         btn_agregar.setText("Agregar");
-        btn_agregar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_agregar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btn_agregar.addActionListener(this::btn_agregarActionPerformed);
 
         btn_eliminar.setBackground(javax.swing.UIManager.getDefaults().getColor("ToggleButton.tab.underlineColor"));
         btn_eliminar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btn_eliminar.setForeground(new java.awt.Color(255, 255, 255));
         btn_eliminar.setText("Eliminar");
-        btn_eliminar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_eliminar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
-        jComboBox1.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jComboBox1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
 
         jtbl_presupuestoCliente.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -977,6 +993,7 @@ private String norm(String s) {
         jScrollPane3.setViewportView(jtbl_extras);
 
         btn_refrescarExcel.setText("Refrescar");
+        btn_refrescarExcel.addActionListener(this::btn_refrescarExcelActionPerformed);
 
         jLabel5.setText("<html> Este botón es para cuando <br> se actualiza el excel </html> ");
 
@@ -1096,7 +1113,7 @@ private String norm(String s) {
     }//GEN-LAST:event_txt_transpXkmRecorridoMobilarioActionPerformed
 
     private void txt_transpXkmRecorridoEncimeraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txt_transpXkmRecorridoEncimeraActionPerformed
-        // TODO add your handling code here:
+        recalcularTodo();
     }//GEN-LAST:event_txt_transpXkmRecorridoEncimeraActionPerformed
 
     private void btn_exportarPDFActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_exportarPDFActionPerformed
@@ -1176,6 +1193,10 @@ private String norm(String s) {
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btn_exportarPDFActionPerformed
+
+    private void btn_refrescarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_refrescarExcelActionPerformed
+        
+    }//GEN-LAST:event_btn_refrescarExcelActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

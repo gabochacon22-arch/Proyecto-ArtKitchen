@@ -17,7 +17,7 @@ public class BoxPieceGenerator {
     private static final int REVEAL_ENTRE_MM = 2;     // separación entre puertas / entre frentes
     
     private static final int REFUERZO_ANCHO_MM = 100; // 10 cm
-    private static final String REFUERZO_MATERIAL_ID = "MELAMINA_18_BLANCO";
+    private static final String REFUERZO_MATERIAL_ID = "1";
 
     
 

@@ -681,16 +681,16 @@ public class BotonesDespieces {
                     } else if (descripcion.equalsIgnoreCase("Refuerzos")) {
                         largoModulo = me.getAncho() - 36;
                         anchoModulo = 100;
-                    } else if (descripcion.equalsIgnoreCase("estante movil")) {
+                    } else if (descripcion.equalsIgnoreCase("Estante movil")) {
                         largoModulo = me.getAncho() - 36;
                         anchoModulo = me.getProfundidad() - 5;
-                    } else if (descripcion.contains("fondo de gaveta oc")) {
+                    } else if (descripcion.contains("Fondo de gaveta oc")) {
                         largoModulo = me.getRiel() + 10 - 36;
                         anchoModulo = me.getAncho() - 36 - 12 - 36;
-                    } else if (descripcion.contains("fondo de gaveta pirzul")) {
+                    } else if (descripcion.contains("Fondo de gaveta pirzul")) {
                         largoModulo = me.getAncho() - 36 - 75;
                         anchoModulo = 493;
-                    } else if (descripcion.contains("lateral de gaveta")) {
+                    } else if (descripcion.contains("Lateral de gaveta")) {
                         largoModulo = me.getRiel() + 10 - 36;
                         anchoModulo = 0;
                     } else if (descripcion.contains("F/A")) {

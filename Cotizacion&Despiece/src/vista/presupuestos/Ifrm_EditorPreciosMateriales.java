@@ -48,6 +48,10 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         
         modelo.presupuestos.GasolinaStore.load();
         refrescarPanelGasolina();
+        modelo.presupuestos.GasolinaStore.load();
+        modelo.presupuestos.DolarStore.load();
+        refrescarPanelGasolina();
+        refrescarPanelDolar();
         refrescarPanelDolar();
         jTextField1.setEditable(false);
         jTextField2.setEditable(false);
@@ -265,7 +269,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         btn_guardar.addActionListener(this::btn_guardarActionPerformed);
 
         jPanel2.setBackground(javax.swing.UIManager.getDefaults().getColor("Tree.dropLineColor"));
-        jPanel2.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Añadir nuevo material", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Lucida Calligraphy", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
+        jPanel2.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Añadir nuevo material", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Arial", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
         jPanel2.setForeground(new java.awt.Color(255, 255, 255));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -347,7 +351,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         btn_editar.addActionListener(this::btn_editarActionPerformed);
 
         jPanel3.setBackground(javax.swing.UIManager.getDefaults().getColor("Tree.dropLineColor"));
-        jPanel3.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Precio actual de la gasolina", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Lucida Calligraphy", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
+        jPanel3.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Precio actual de la gasolina", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Arial", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
         jPanel3.setForeground(new java.awt.Color(255, 255, 255));
 
         jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -359,6 +363,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         jLabel8.setText("Costo actual con IVA:");
 
         btn_modificarPrecioGasolina.setText("Modificar Precio Gasolina");
+        btn_modificarPrecioGasolina.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_modificarPrecioGasolina.addActionListener(this::btn_modificarPrecioGasolinaActionPerformed);
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
@@ -396,7 +401,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         );
 
         jPanel4.setBackground(javax.swing.UIManager.getDefaults().getColor("Tree.dropLineColor"));
-        jPanel4.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Precio actual del dolar", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Lucida Calligraphy", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
+        jPanel4.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Precio actual del dolar", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Arial", 1, 14), new java.awt.Color(255, 255, 255))); // NOI18N
         jPanel4.setForeground(new java.awt.Color(255, 255, 255));
 
         jLabel9.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -404,6 +409,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
         jLabel9.setText("Costo actual");
 
         btn_modificarPrecioDolar.setText("Modificar Precio Dolar");
+        btn_modificarPrecioDolar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_modificarPrecioDolar.addActionListener(this::btn_modificarPrecioDolarActionPerformed);
 
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
@@ -477,8 +483,6 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
                         .addComponent(jPanel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                 .addContainerGap())
         );
-
-        jPanel4.getAccessibleContext().setAccessibleName("Precio actual del dolar");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -745,10 +749,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
     private javax.swing.JButton btn_guardar;
     private javax.swing.JButton btn_modificarPrecioDolar;
     private javax.swing.JButton btn_modificarPrecioGasolina;
-    private javax.swing.JButton btn_modificarPrecioGasolina2;
     private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel11;
-    private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -761,13 +762,10 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
-    private javax.swing.JPanel jPanel5;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTextField jTextField1;
     private javax.swing.JTextField jTextField2;
     private javax.swing.JTextField jTextField3;
-    private javax.swing.JTextField jTextField5;
-    private javax.swing.JTextField jTextField6;
     private javax.swing.JTable tbl_materiales;
     private javax.swing.JTextField txt_espesor;
     private javax.swing.JTextField txt_id;

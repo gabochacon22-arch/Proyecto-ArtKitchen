@@ -17,44 +17,62 @@ import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import java.awt.Graphics;
+import java.util.function.Supplier;
+import javax.swing.JInternalFrame;
 
 public class frm_principal extends javax.swing.JFrame {
-    Ifrm_CrearModulos ex = new Ifrm_CrearModulos();
 
     public frm_principal() {
         initComponents();
+        this.setMinimumSize(new java.awt.Dimension(960, 600));
         this.setExtendedState(this.MAXIMIZED_BOTH);
-
-        // Quitar layout para poder mover libremente
         dkp_principal.setLayout(null);
-        
-        jPanel1.setBounds(0, 0, this.getWidth(), jPanel1.getHeight());
 
-        // Ajustar panel lateral
-        jpn_panelMover.setBounds(-264, jPanel1.getHeight(), jpn_panelMover.getWidth(), this.getHeight() - jPanel1.getHeight());
+        int altoBarra = jPanel1.getHeight();
+        jPanel1.setBounds(0, 0, this.getWidth(), altoBarra);
+        jpn_panelMover.setBounds(-264, altoBarra, jpn_panelMover.getWidth(), this.getHeight() - altoBarra);
+        jpn_panelDespieces.setBounds(-528, altoBarra, jpn_panelDespieces.getWidth(), this.getHeight() - altoBarra);
+        jpn_panelPresupuesto.setBounds(-528, altoBarra, jpn_panelPresupuesto.getWidth(), this.getHeight() - altoBarra);
 
-        // Listener que arregla el bug visual del panel superior
         this.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                jPanel1.setBounds(0, 0, getWidth(), jPanel1.getHeight());
-                jpn_panelMover.setBounds(jpn_panelMover.getX(), jPanel1.getHeight(), jpn_panelMover.getWidth(), getHeight() - jPanel1.getHeight());
+                int h = jPanel1.getHeight();
+                int altoDisponible = getHeight() - h;
+                jPanel1.setBounds(0, 0, getWidth(), h);
+                jpn_panelMover.setBounds(jpn_panelMover.getX(), h, jpn_panelMover.getWidth(), altoDisponible);
+                jpn_panelDespieces.setBounds(jpn_panelDespieces.getX(), h, jpn_panelDespieces.getWidth(), altoDisponible);
+                jpn_panelPresupuesto.setBounds(jpn_panelPresupuesto.getX(), h, jpn_panelPresupuesto.getWidth(), altoDisponible);
             }
         });
-        
-        // Ajustar panel lateral
-        jpn_panelDespieces.setBounds(-528, jPanel1.getHeight(), jpn_panelDespieces.getWidth(), this.getHeight() - jPanel1.getHeight());
-        jpn_panelPresupuesto.setBounds(-528, jPanel1.getHeight(), jpn_panelPresupuesto.getWidth(), this.getHeight() - jPanel1.getHeight());
+    }
 
-        // Listener que arregla el bug visual del panel superior
-        this.addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                jPanel1.setBounds(0, 0, getWidth(), jPanel1.getHeight());
-                jpn_panelDespieces.setBounds(jpn_panelDespieces.getX(), jPanel1.getHeight(), jpn_panelDespieces.getWidth(), getHeight() - jPanel1.getHeight());
+    private <T extends JInternalFrame> void abrirVentanaUnica(Class<T> clase, Supplier<T> creador) {
+        for (JInternalFrame f : dkp_principal.getAllFrames()) {
+            if (clase.isInstance(f)) {
+                try {
+                    if (f.isIcon()) {
+                        f.setIcon(false);
+                    }
+                    f.toFront();
+                    f.setSelected(true);
+                    f.setMaximum(true);
+                } catch (PropertyVetoException ex) {
+                    Logger.getLogger(frm_principal.class.getName()).log(Level.SEVERE, null, ex);
+                }
+                return;
             }
-        });
-    
+        }
+
+        T ventana = creador.get();
+        dkp_principal.add(ventana);
+        ventana.setVisible(true);
+        try {
+            ventana.setMaximum(true);
+            ventana.setSelected(true);
+        } catch (PropertyVetoException ex) {
+            Logger.getLogger(frm_principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
     }
     
     @SuppressWarnings("unchecked")

@@ -7,6 +7,7 @@ import java.io.File;
 import java.util.List;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
     private List<Despieces> modules;
@@ -22,6 +23,7 @@ public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
         this.tipoSeccion = tipoSeccion;
         jfch_guardar.setDialogType(javax.swing.JFileChooser.SAVE_DIALOG);
         jfch_guardar.setApproveButtonText("Guardar");
+        jfch_guardar.setAcceptAllFileFilterUsed(false);
     }
 
     @SuppressWarnings("unchecked")
@@ -122,7 +124,9 @@ public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
                 JOptionPane.showMessageDialog(this, "Error al exportar el archivo: " + e.getMessage());
             }
 
-        } 
+        } else if (comando.equals(JFileChooser.CANCEL_SELECTION)) { 
+            dispose(); 
+        }
         
     }//GEN-LAST:event_jfch_guardarActionPerformed
 

@@ -571,7 +571,7 @@ public class ifrm_bañosExternas extends javax.swing.JInternalFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btn_crearExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_crearExcelActionPerformed
-        ifrm_eleccionRuta ruta = new ifrm_eleccionRuta(modules, "cocinasexternas");
+        ifrm_eleccionRuta ruta = new ifrm_eleccionRuta(modules, "banosexternas");
         dkp_principal.add(ruta);
         ruta.setVisible(true);
 

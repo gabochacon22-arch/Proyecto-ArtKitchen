@@ -1,5 +1,3 @@
 [
-  {"id":"MELAMINA_18_BLANCO","nombre":"Melamina 18mm Blanco","espesorMm":18.0,"costoPorM2":13405.8526},
-  {"id":"MELAMINA_18_NOGAL","nombre":"Melamina 18mm Nogal","espesorMm":18.0,"costoPorM2":15320.97},
-  {"id":"dfggfd","nombre":"Melamina 18mm NEGRO","espesorMm":18.0,"costoPorM2":2131.0}
+  {"id":"1","nombre":"Melamina Nogal","espesorMm":1.0,"costoPorM2":13245.0}
 ]
