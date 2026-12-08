@@ -7,11 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import modelo.presupuestos.ArchivoSeguroUtil;
 import modelo.presupuestos.ModuleCatalog;
 import modelo.presupuestos.SavedModules;
 import modelo.presupuestos.MaterialCatalog;
 import modelo.presupuestos.FurnitureCostCalculator;
 import modelo.presupuestos.FurnitureCostBreakdown;
+import vista.UiUtils;
 
 
 public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
@@ -25,7 +27,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
 
     private MaterialCatalog materialCatalog;
     private final FurnitureCostCalculator calc = new FurnitureCostCalculator();
-    private static final Path EXCEL_DESTINO = Path.of("data", "BD_Precios.xlsx");
+    private static final Path EXCEL_DESTINO = ArchivoSeguroUtil.EXCEL_BD_PRECIOS;
 
 
 
@@ -37,6 +39,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
 
         // por defecto: no se puede guardar hasta activar edición
         btn_guardarCambios.setEnabled(false);
+        UiUtils.hacerDesplazable(this);
     }
     
     private String money(double v) {
@@ -145,12 +148,15 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
     private void onGuardarCambios() {
         if (moduleCatalog == null) return;
 
+        if (jTable1.isEditing()) {
+            jTable1.getCellEditor().stopCellEditing();
+        }
+
         try {
             for (int row = 0; row < model.getRowCount(); row++) {
                 SavedModules m = cache.get(row);
 
                 m.nombre = str(row, 1);
-
                 m.anchoMm = intVal(row, 2, "Ancho");
                 m.altoMm  = intVal(row, 3, "Alto");
                 m.fondoMm = intVal(row, 4, "Fondo");
@@ -158,10 +164,8 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
                 m.desperdicioPct  = dblVal(row, 5, "Desperdicio");
                 m.manoObraPct     = dblVal(row, 6, "Mano de obra");
                 m.costoCantoPorMl = dblVal(row, 7, "Canto");
+                m.incluyeCanto    = boolVal(row, 8);
 
-                m.incluyeCanto = boolVal(row, 8);
-
-                // Validaciones mínimas
                 if (m.nombre == null || m.nombre.trim().isEmpty()) {
                     throw new IllegalArgumentException("El nombre no puede quedar vacío (fila " + (row + 1) + ").");
                 }
@@ -176,10 +180,8 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
                 }
             }
 
-            // Guardar (uno por uno, conservando IDs)
-            for (SavedModules m : cache) {
-                moduleCatalog.addOrUpdate(m);
-            }
+            // Una sola escritura segura y atómica al final
+            moduleCatalog.saveAll(cache);
 
             setEditMode(false);
             loadModulesToTable();
@@ -256,8 +258,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         try (java.io.FileInputStream fis = new java.io.FileInputStream(excelFile);
              org.apache.poi.ss.usermodel.Workbook wb = org.apache.poi.ss.usermodel.WorkbookFactory.create(fis)) {
 
-            org.apache.poi.ss.usermodel.Sheet sheet = wb.getSheet("BD Precios");
-            if (sheet == null) sheet = wb.getSheet("BD PRECIOS");
+            org.apache.poi.ss.usermodel.Sheet sheet = ArchivoSeguroUtil.buscarHojaBdPrecios(wb);
 
             if (sheet == null) {
                 throw new IllegalArgumentException("El archivo no contiene la hoja 'BD Precios'.");

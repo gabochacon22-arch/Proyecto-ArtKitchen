@@ -36,9 +36,8 @@ public final class GasolinaStore {
 
     public static void save(double nuevoPrecioSinIva) throws IOException {
         precioSinIva = nuevoPrecioSinIva;
-        Files.createDirectories(FILE.toPath().getParent());
         String json = "{\"precioSinIva\":" + Double.toString(precioSinIva) + "}";
-        Files.writeString(FILE.toPath(), json, StandardCharsets.UTF_8);
+        ArchivoSeguroUtil.escribirSeguroConBackup(FILE.toPath(), json);
     }
 
     public static double getPrecioSinIva() {

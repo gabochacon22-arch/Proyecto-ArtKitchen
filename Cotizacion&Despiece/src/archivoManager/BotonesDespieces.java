@@ -22,6 +22,8 @@ import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.apache.poi.xssf.usermodel.DefaultIndexedColorMap;
 import org.apache.poi.xssf.usermodel.XSSFFont;
+import java.util.HashMap;
+import java.util.Map;
 
 public class BotonesDespieces {
     
@@ -1411,29 +1413,8 @@ public class BotonesDespieces {
             }
 
             // Bordes para A1 hasta K4
-            for (int rowIdx = 0; rowIdx <= 3; rowIdx++) {
-                Row fila = sheet.getRow(rowIdx);
-                if (fila == null) {
-                    fila = sheet.createRow(rowIdx);
-                }
-
-                for (int colIdx = 0; colIdx <= 10; colIdx++) { // A-K => 0-10
-                    Cell celda = fila.getCell(colIdx);
-                    if (celda == null) {
-                        celda = fila.createCell(colIdx);
-                    }
-                    CellStyle estiloOriginal = celda.getCellStyle();
-                    XSSFCellStyle estiloConBordes = workbook.createCellStyle();
-                    if (estiloOriginal != null) {
-                        estiloConBordes.cloneStyleFrom(estiloOriginal);
-                    }
-                    estiloConBordes.setBorderTop(BorderStyle.THIN);
-                    estiloConBordes.setBorderBottom(BorderStyle.THIN);
-                    estiloConBordes.setBorderLeft(BorderStyle.THIN);
-                    estiloConBordes.setBorderRight(BorderStyle.THIN);
-                    celda.setCellStyle(estiloConBordes);
-                }
-            }
+            aplicarBordesRango(workbook, sheet, 0, 3, 0, 10);
+            aplicarBordesRango(workbook, sheet, 4, Math.max(90, rowIndex - 1), 0, 13);
 
             // Bordes para A5 hasta L91
             for (int rowIdx = 4; rowIdx <= 90; rowIdx++) {
@@ -1763,53 +1744,13 @@ public class BotonesDespieces {
             }
 
             // Bordes para A1 hasta K5
-            for (int rowIdx = 0; rowIdx <= 5; rowIdx++) {
-                Row fila = sheet.getRow(rowIdx);
-                if (fila == null) {
-                    fila = sheet.createRow(rowIdx);
-                }
-
-                for (int colIdx = 0; colIdx <= 10; colIdx++) { // A-K => 0-10
-                    Cell celda = fila.getCell(colIdx);
-                    if (celda == null) {
-                        celda = fila.createCell(colIdx);
-                    }
-                    CellStyle estiloOriginal = celda.getCellStyle();
-                    XSSFCellStyle estiloConBordes = workbook.createCellStyle();
-                    if (estiloOriginal != null) {
-                        estiloConBordes.cloneStyleFrom(estiloOriginal);
-                    }
-                    estiloConBordes.setBorderTop(BorderStyle.THIN);
-                    estiloConBordes.setBorderBottom(BorderStyle.THIN);
-                    estiloConBordes.setBorderLeft(BorderStyle.THIN);
-                    estiloConBordes.setBorderRight(BorderStyle.THIN);
-                    celda.setCellStyle(estiloConBordes);
-                }
-            }
+            aplicarBordesRango(workbook, sheet, 0, 5, 0, 10);
+            aplicarBordesRango(workbook, sheet, 6, Math.max(26, rowIndex - 1), 0, 13);
 
             // Bordes para A7 hasta L27
-            for (int rowIdx = 6; rowIdx <= 26; rowIdx++) {
-                Row fila = sheet.getRow(rowIdx);
-                if (fila == null) {
-                    fila = sheet.createRow(rowIdx);
-                }
-                for (int colIdx = 0; colIdx <= 13; colIdx++) { // A-L => 0-11
-                    Cell celda = fila.getCell(colIdx);
-                    if (celda == null) {
-                        celda = fila.createCell(colIdx);
-                    }
-                    CellStyle estiloOriginal = celda.getCellStyle();
-                    XSSFCellStyle estiloConBordes = workbook.createCellStyle();
-                    if (estiloOriginal != null) {
-                        estiloConBordes.cloneStyleFrom(estiloOriginal);
-                    }
-                    estiloConBordes.setBorderTop(BorderStyle.THIN);
-                    estiloConBordes.setBorderBottom(BorderStyle.THIN);
-                    estiloConBordes.setBorderLeft(BorderStyle.THIN);
-                    estiloConBordes.setBorderRight(BorderStyle.THIN);
-                    celda.setCellStyle(estiloConBordes);
-                }
-            }
+            aplicarBordesRango(workbook, sheet, 0, 5, 0, 10);
+            aplicarBordesRango(workbook, sheet, 6, Math.max(26, rowIndex - 1), 0, 13);
+            
             try (FileOutputStream out = new FileOutputStream(archivoDestino)) {
                 workbook.write(out);
                 JOptionPane.showMessageDialog(null, "Archivo Excel creado con éxito.");
@@ -1819,6 +1760,39 @@ public class BotonesDespieces {
         }
             
             
+    }
+    
+    private void aplicarBordesRango(XSSFWorkbook workbook, XSSFSheet sheet,
+        int filaIni, int filaFin, int colIni, int colFin) {
+        Map<Short, XSSFCellStyle> cacheEstilos = new HashMap<>();
+
+        for (int rowIdx = filaIni; rowIdx <= filaFin; rowIdx++) {
+            Row fila = sheet.getRow(rowIdx);
+            if (fila == null) {
+                fila = sheet.createRow(rowIdx);
+            }
+            for (int colIdx = colIni; colIdx <= colFin; colIdx++) {
+                Cell celda = fila.getCell(colIdx);
+                if (celda == null) {
+                    celda = fila.createCell(colIdx);
+                }
+                final CellStyle estiloOriginal = celda.getCellStyle();
+                short clave = (estiloOriginal != null) ? estiloOriginal.getIndex() : -1;
+
+                XSSFCellStyle estiloConBordes = cacheEstilos.computeIfAbsent(clave, k -> {
+                    XSSFCellStyle nuevo = workbook.createCellStyle();
+                    if (estiloOriginal != null) {
+                        nuevo.cloneStyleFrom(estiloOriginal);
+                    }
+                    nuevo.setBorderTop(BorderStyle.THIN);
+                    nuevo.setBorderBottom(BorderStyle.THIN);
+                    nuevo.setBorderLeft(BorderStyle.THIN);
+                    nuevo.setBorderRight(BorderStyle.THIN);
+                    return nuevo;
+                });
+                celda.setCellStyle(estiloConBordes);
+            }
+        }
     }
     
     

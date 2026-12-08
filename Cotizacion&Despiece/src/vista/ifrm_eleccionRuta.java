@@ -23,6 +23,7 @@ public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
         this.tipoSeccion = tipoSeccion;
         jfch_guardar.setDialogType(javax.swing.JFileChooser.SAVE_DIALOG);
         jfch_guardar.setApproveButtonText("Guardar");
+        jfch_guardar.setFileFilter(new FileNameExtensionFilter("Excel (*.xlsx)", "xlsx"));
         jfch_guardar.setAcceptAllFileFilterUsed(false);
     }
 
@@ -120,6 +121,7 @@ public class ifrm_eleccionRuta extends javax.swing.JInternalFrame {
                         JOptionPane.showMessageDialog(this, "Seccion no reconocida: " + tipoSeccion);
                         return;
                 }
+                dispose();
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "Error al exportar el archivo: " + e.getMessage());
             }

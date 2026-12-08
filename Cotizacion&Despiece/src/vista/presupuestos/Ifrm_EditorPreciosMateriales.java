@@ -15,6 +15,7 @@ import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
 import modelo.presupuestos.Material;
 import modelo.presupuestos.MaterialCatalog;
+import vista.UiUtils;
 
 
 public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
@@ -65,6 +66,7 @@ public class Ifrm_EditorPreciosMateriales extends javax.swing.JInternalFrame {
             tbl_materiales.setColumnSelectionAllowed(false); // opcional: evita selección de columnas
             limpiarCamposParaNuevo();
         });
+        UiUtils.hacerDesplazable(this);
     }
     private void refrescarPanelDolar() {
         double tc = modelo.presupuestos.DolarStore.getTipoCambio();

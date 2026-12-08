@@ -34,10 +34,7 @@ public final class DolarStore {
 
     public static void save(double nuevoTipoCambio) throws IOException {
         tipoCambio = nuevoTipoCambio;
-        Files.createDirectories(FILE.toPath().getParent());
-        Files.writeString(FILE.toPath(),
-                String.valueOf(tipoCambio),
-                StandardCharsets.UTF_8);
+        ArchivoSeguroUtil.escribirSeguroConBackup(FILE.toPath(), String.valueOf(tipoCambio));
     }
 
     public static double getTipoCambio() {

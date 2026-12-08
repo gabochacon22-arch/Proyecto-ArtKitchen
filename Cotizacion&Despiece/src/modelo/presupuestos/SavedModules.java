@@ -1,4 +1,5 @@
 package modelo.presupuestos;
+import com.google.gson.annotations.SerializedName;
 
 public class SavedModules {
     public String id;
@@ -27,6 +28,7 @@ public class SavedModules {
     public double costoCantoPorMl;
     public double manoObraPct;
     
+    @SerializedName(value = "costoMaterialesEmpresaConIva", alternate = {"costoMateriales"})
     public double costoMateriales;
     
     public FurnitureModule toFurnitureModule() {

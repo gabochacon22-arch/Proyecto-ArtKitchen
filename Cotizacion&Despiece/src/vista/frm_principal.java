@@ -37,12 +37,19 @@ public class frm_principal extends javax.swing.JFrame {
         this.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                int h = jPanel1.getHeight();
-                int altoDisponible = getHeight() - h;
-                jPanel1.setBounds(0, 0, getWidth(), h);
-                jpn_panelMover.setBounds(jpn_panelMover.getX(), h, jpn_panelMover.getWidth(), altoDisponible);
-                jpn_panelDespieces.setBounds(jpn_panelDespieces.getX(), h, jpn_panelDespieces.getWidth(), altoDisponible);
-                jpn_panelPresupuesto.setBounds(jpn_panelPresupuesto.getX(), h, jpn_panelPresupuesto.getWidth(), altoDisponible);
+                int altoBarra = jPanel1.getHeight();
+                int altoDisp = dkp_principal.getHeight() - altoBarra;
+                jPanel1.setBounds(0, 0, dkp_principal.getWidth(), altoBarra);
+                jpn_panelMover.setBounds(jpn_panelMover.getX(), altoBarra, jpn_panelMover.getWidth(), altoDisp);
+                jpn_panelDespieces.setBounds(jpn_panelDespieces.getX(), altoBarra, jpn_panelDespieces.getWidth(), altoDisp);
+                jpn_panelPresupuesto.setBounds(jpn_panelPresupuesto.getX(), altoBarra, jpn_panelPresupuesto.getWidth(), altoDisp);
+
+                for (JInternalFrame f : dkp_principal.getAllFrames()) {
+                    if (f.isMaximum()) {
+                        f.setBounds(0, 0, dkp_principal.getWidth(), dkp_principal.getHeight());
+                        f.revalidate();
+                    }
+                }
             }
         });
     }

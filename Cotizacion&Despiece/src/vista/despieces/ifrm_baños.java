@@ -5,6 +5,7 @@ import java.awt.BorderLayout;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import modelo.despieces.ReglasModulos;
+import vista.UiUtils;
 
 public class ifrm_baños extends javax.swing.JInternalFrame {
     boolean bloquearTab = false;
@@ -31,6 +32,7 @@ public class ifrm_baños extends javax.swing.JInternalFrame {
 
         jTabbedPane1.addTab("Interior", panelInterno);
         jTabbedPane1.addTab("Exterior", panelExterno);
+        UiUtils.envolverTabConScroll(jTabbedPane1, 0);
         
         //cocinaInterna.getContentPane().setPreferredSize(null);
         //cocinaExterna.getContentPane().setPreferredSize(null);
