@@ -42,6 +42,9 @@ import modelo.presupuestos.SavedModules;
 import java.nio.file.Paths;
 import modelo.presupuestos.ArchivoSeguroUtil;
 import vista.UiUtils;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 
 public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
 
@@ -53,7 +56,11 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
     private static final double DESCUENTO_PCT = 0.20;      // 20%
     private ModuleCatalog moduleCatalog;
     private double costoMateriales = 0.0;
-
+    private final List<ItemPrecio> todosItemsExcel = new ArrayList<>();
+    private boolean filtrandoExcel = false;
+    private SavedModules moduloEnConstruccion = null;
+    private final List<SavedModules.ExtraGuardado> extrasAgregados = new ArrayList<>();
+    private final List<SavedModules.DecorativoGuardado> decorativosAgregados = new ArrayList<>();
 
     //varios módulos/cajones
     private double acumuladoSubtotal = 0.0;
@@ -78,6 +85,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
     public Ifrm_CrearModulos() {
         initComponents();
         initComboBdPrecios();
+        
         UiUtils.envolverTabConScroll(jTabbedPane1, 0);
         // Asegura que exista la carpeta data al lado del exe/jar
         try {
@@ -163,7 +171,6 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                 }
             }
         });
-        UiUtils.hacerDesplazable(this);
     }
     
     private static class ItemPrecio {
@@ -234,6 +241,84 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         cbx_excelPresupuesto.setPrototypeDisplayValue(
             new ItemPrecio("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", 999999999.99, true)
         );
+        cbx_excelPresupuesto.setEditable(true);
+
+        JTextField editor = (JTextField) cbx_excelPresupuesto.getEditor().getEditorComponent();
+        editor.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                int code = e.getKeyCode();
+                if (code == KeyEvent.VK_UP || code == KeyEvent.VK_DOWN
+                        || code == KeyEvent.VK_ENTER || code == KeyEvent.VK_ESCAPE
+                        || code == KeyEvent.VK_LEFT || code == KeyEvent.VK_RIGHT) {
+                    return;
+                }
+                SwingUtilities.invokeLater(() -> filtrarComboExcel(editor.getText()));
+            }
+        });
+    }
+    
+    private String normalizarBusqueda(String s) {
+        if (s == null) {
+            return "";
+        }
+        String n = norm(s); // ya quita tildes, pasa a minúsculas y colapsa espacios
+        return n.replace(",", "").trim();
+    }
+
+    private void filtrarComboExcel(String textoEscrito) {
+        if (filtrandoExcel) {
+            return;
+        }
+        filtrandoExcel = true;
+        try {
+            String filtro = normalizarBusqueda(textoEscrito);
+            String[] palabras = filtro.isEmpty() ? new String[0] : filtro.split(" ");
+
+            DefaultComboBoxModel<ItemPrecio> modeloFiltrado = new DefaultComboBoxModel<>();
+            for (ItemPrecio item : todosItemsExcel) {
+                String descNorm = normalizarBusqueda(item.descripcion);
+                boolean coincide = true;
+                for (String p : palabras) {
+                    if (!descNorm.contains(p)) {
+                        coincide = false;
+                        break;
+                    }
+                }
+                if (coincide) {
+                    modeloFiltrado.addElement(item);
+                }
+            }
+
+            cbx_excelPresupuesto.setModel(modeloFiltrado);
+            cbx_excelPresupuesto.setSelectedItem(null);
+
+            JTextField editor = (JTextField) cbx_excelPresupuesto.getEditor().getEditorComponent();
+            editor.setText(textoEscrito);
+            editor.setCaretPosition(textoEscrito.length());
+
+            if (cbx_excelPresupuesto.isShowing()) {
+                cbx_excelPresupuesto.setPopupVisible(modeloFiltrado.getSize() > 0);
+            }
+        } finally {
+            filtrandoExcel = false;
+        }
+    }
+
+    private void restaurarComboExcel() {
+        filtrandoExcel = true;
+        try {
+            DefaultComboBoxModel<ItemPrecio> m = new DefaultComboBoxModel<>();
+            for (ItemPrecio item : todosItemsExcel) {
+                m.addElement(item);
+            }
+            cbx_excelPresupuesto.setModel(m);
+            cbx_excelPresupuesto.setSelectedItem(null);
+            JTextField editor = (JTextField) cbx_excelPresupuesto.getEditor().getEditorComponent();
+            editor.setText("");
+        } finally {
+            filtrandoExcel = false;
+        }
     }
 
 
@@ -283,7 +368,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                         "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-
+            todosItemsExcel.clear();
             for (int r = headerRow + 1; r <= sheet.getLastRowNum(); r++) {
                 org.apache.poi.ss.usermodel.Row row = sheet.getRow(r);
                 if (row == null) continue;
@@ -303,7 +388,9 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                     if (precio <= 0) tienePrecio = false;
                 }
 
-                m.addElement(new ItemPrecio(desc, precio, tienePrecio));
+                ItemPrecio item = new ItemPrecio(desc, precio, tienePrecio);
+                todosItemsExcel.add(item);
+                m.addElement(item);
             }
             cbx_excelPresupuesto.setModel(m);
             cbx_excelPresupuesto.setSelectedItem(null); // ✅ queda vacío al cargar
@@ -422,6 +509,9 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
     resetPresupuestoCliente();
 
     // 3) Reiniciar acumulados / total calculado
+    moduloEnConstruccion = null;
+    extrasAgregados.clear();
+    decorativosAgregados.clear();
     costoMateriales = 0.0;
     acumuladoSubtotal = 0.0;
     acumuladoIva = 0.0;
@@ -638,135 +728,93 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         String[] campos = {
             txt_anchoMm.getText().trim(),
             txt_altoMm.getText().trim(),
-            txt_fondoMm.getText().trim(),
+            txt_fondoMm.getText().trim()
         };
 
         for (String c : campos) {
             if (c.isEmpty()) {
-                throw new IllegalArgumentException("Complete todas las medidas (ancho/alto/fondo/espesor/holgura).");
+                throw new IllegalArgumentException("Complete todas las medidas (ancho, alto y fondo).");
             }
         }
 
         BoxModel b = new BoxModel();
-        b.anchoMm   = Integer.parseInt(txt_anchoMm.getText().trim());
-        b.altoMm    = Integer.parseInt(txt_altoMm.getText().trim());
-        b.fondoMm   = Integer.parseInt(txt_fondoMm.getText().trim());
+        b.anchoMm = Integer.parseInt(txt_anchoMm.getText().trim());
+        b.altoMm = Integer.parseInt(txt_altoMm.getText().trim());
+        b.fondoMm = Integer.parseInt(txt_fondoMm.getText().trim());
 
         b.lateralIzq = chbx_LatIzq.isSelected();
         b.lateralDer = chbx_LatDer.isSelected();
-        b.piso       = chbx_piso.isSelected();
-        b.techo      = chbx_techo.isSelected();
-        b.fondo      = chbx_fondo.isSelected();
-
-        b.estantesActivos = chbx_estante.isSelected();
-        if (b.estantesActivos) {
-            String s = txt_estanteMm.getText().trim();
-            b.numEstantes = s.isEmpty() ? 1 : Integer.parseInt(s);
-        } else {
-            b.numEstantes = 0;
-        }
+        b.lateralInterno = chbx_LatInterno.isSelected();
+        b.piso = chbx_piso.isSelected();
+        b.techo = chbx_techo.isSelected();
+        b.fondo = chbx_fondo.isSelected();
 
         Material mE = (Material) cbx_materialExterior.getSelectedItem();
         Material mF = (Material) cbx_materialInterior.getSelectedItem();
         if (mE == null || mF == null) {
             throw new IllegalStateException("Seleccione material exterior e interior.");
         }
-
         b.materialEstructuraId = mE.getId();
-        b.materialFondoId      = mF.getId();
-        
-                // Lateral interno (nuevo)
-        b.lateralInterno = chbx_LatInterno.isSelected();
+        b.materialFondoId = mF.getId();
 
-        // ===== Estantes con materiales separados =====
+        // Estantes
         b.estantesActivos = chbx_estante.isSelected();
         if (b.estantesActivos) {
-            String s = txt_estanteMm.getText().trim(); // (usted lo usa como cantidad)
-            b.numEstantes = s.isEmpty() ? 1 : Integer.parseInt(s);
+            b.numEstantes = parseIntOrDefault(txt_estanteMm.getText().trim(), 1);
+            if (b.numEstantes <= 0) {
+                throw new IllegalArgumentException("Cantidad de estantes inválida.");
+            }
+            b.materialEstanteExteriorId = jCheckBox4.isSelected() ? materialIdFromCombo(cbx_materialExteriorEstante) : null;
+            b.materialEstanteInteriorId = jCheckBox1.isSelected() ? materialIdFromCombo(cbx_materialInteriorEstante) : null;
+            if (b.materialEstanteExteriorId == null && b.materialEstanteInteriorId == null) {
+                throw new IllegalArgumentException("Marcó Estante: seleccione 'Lleva exterior?' y/o 'Lleva interior?'.");
+            }
         } else {
             b.numEstantes = 0;
         }
 
-        // Material estantes
-        Material mEstExt = (Material) cbx_materialExteriorEstante.getSelectedItem();
-        Material mEstInt = (Material) cbx_materialInteriorEstante.getSelectedItem();
-        b.materialEstanteExteriorId = (mEstExt != null ? mEstExt.getId() : b.materialEstructuraId);
-        b.materialEstanteInteriorId = (mEstInt != null ? mEstInt.getId() : b.materialEstructuraId);
-
-        // ===== Puertas =====
+        // Puertas
         b.puertasActivas = chbx_puertas.isSelected();
         if (b.puertasActivas) {
-            String s = txt_puertas.getText().trim();
-            b.numPuertas = s.isEmpty() ? 1 : Integer.parseInt(s);
-            if (b.numPuertas <= 0) throw new IllegalArgumentException("Cantidad de puertas inválida.");
+            b.numPuertas = parseIntOrDefault(txt_puertas.getText().trim(), 2);
+            if (b.numPuertas <= 0) {
+                throw new IllegalArgumentException("Cantidad de puertas inválida.");
+            }
+            b.materialPuertaExteriorId = jCheckBox2.isSelected() ? materialIdFromCombo(cbx_materialExteriorPuertas) : null;
+            b.materialPuertaInteriorId = jCheckBox5.isSelected() ? materialIdFromCombo(cbx_materialInteriorPuertas) : null;
+            if (b.materialPuertaExteriorId == null && b.materialPuertaInteriorId == null) {
+                throw new IllegalArgumentException("Marcó Puertas: seleccione 'Lleva exterior?' y/o 'Lleva interior?'.");
+            }
         } else {
             b.numPuertas = 0;
         }
 
-        Material mPueExt = (Material) cbx_materialExteriorPuertas.getSelectedItem();
-        Material mPueInt = (Material) cbx_materialInteriorPuertas.getSelectedItem();
-        b.materialPuertaExteriorId = (mPueExt != null ? mPueExt.getId() : b.materialEstructuraId);
-        b.materialPuertaInteriorId = (mPueInt != null ? mPueInt.getId() : b.materialEstructuraId);
-
-        // ===== Gavetas =====
+        // Gavetas
         b.gavetasActivas = chbx_gavetas.isSelected();
         if (b.gavetasActivas) {
-            String s = txt_gavetas.getText().trim();
-            b.numGavetas = s.isEmpty() ? 1 : Integer.parseInt(s);
-            if (b.numGavetas <= 0) throw new IllegalArgumentException("Cantidad de gavetas inválida.");
+            b.numGavetas = parseIntOrDefault(txt_gavetas.getText().trim(), 3);
+            if (b.numGavetas <= 0) {
+                throw new IllegalArgumentException("Cantidad de gavetas inválida.");
+            }
+            b.tipoGaveta = tipoGavetaSeleccionada;
+            b.materialGavetaExteriorId = jCheckBox3.isSelected() ? materialIdFromCombo(cbx_materialExteriorGavetas) : null;
+            b.materialGavetaInteriorId = jCheckBox6.isSelected() ? materialIdFromCombo(cbx_materialInteriorGavetas) : null;
+            if (b.materialGavetaExteriorId == null && b.materialGavetaInteriorId == null) {
+                throw new IllegalArgumentException("Marcó Gavetas: seleccione 'Lleva exterior?' y/o 'Lleva interior?'.");
+            }
         } else {
             b.numGavetas = 0;
         }
 
-        Material mGavExt = (Material) cbx_materialExteriorGavetas.getSelectedItem();
-        Material mGavInt = (Material) cbx_materialInteriorGavetas.getSelectedItem();
-        b.materialGavetaExteriorId = (mGavExt != null ? mGavExt.getId() : b.materialEstructuraId);
-        b.materialGavetaInteriorId = (mGavInt != null ? mGavInt.getId() : b.materialEstructuraId);
-
-        // Lateral interno
-        b.lateralInterno = chbx_LatInterno.isSelected();
-
-        // Estantes
-        b.estantesActivos = chbx_estante.isSelected();
-        b.numEstantes = b.estantesActivos ? parseIntOrDefault(txt_estanteMm.getText().trim(), 1) : 0;
-
-        // Puertas
-        b.puertasActivas = chbx_puertas.isSelected();
-        b.numPuertas = b.puertasActivas ? parseIntOrDefault(txt_puertas.getText().trim(), 2) : 0;
-
-        // Gavetas
-        b.gavetasActivas = chbx_gavetas.isSelected();
-        b.numGavetas = b.gavetasActivas ? parseIntOrDefault(txt_gavetas.getText().trim(), 3) : 0;
-
-        // Materiales específicos (si no selecciona, el generator cae al fallback)
-        // Estantes
-        b.materialEstanteExteriorId = jCheckBox4.isSelected() ? materialIdFromCombo(cbx_materialExteriorEstante) : null;
-        b.materialEstanteInteriorId = jCheckBox1.isSelected() ? materialIdFromCombo(cbx_materialInteriorEstante) : null;
-
-        // Puertas
-        b.materialPuertaExteriorId  = jCheckBox2.isSelected() ? materialIdFromCombo(cbx_materialExteriorPuertas) : null;
-        b.materialPuertaInteriorId  = jCheckBox5.isSelected() ? materialIdFromCombo(cbx_materialInteriorPuertas) : null;
-
-        // Gavetas
-        b.materialGavetaExteriorId  = jCheckBox3.isSelected() ? materialIdFromCombo(cbx_materialExteriorGavetas) : null;
-        b.materialGavetaInteriorId  = jCheckBox6.isSelected() ? materialIdFromCombo(cbx_materialInteriorGavetas) : null;
-
-        // ===== Refuerzos =====
+        // Refuerzos
         b.refuerzosActivos = chbx_refuerzos.isSelected();
-
         if (b.refuerzosActivos) {
-            String s = txt_refuerzos.getText().trim();
-
-            // ✅ el usuario digita cantidad, pero el mínimo es 2
-            int cant = parseIntOrDefault(s, 2);
-
-            // Si viene vacío, parseIntOrDefault ya devuelve 2
-            if (cant < 2) cant = 2;
-
-            b.numRefuerzos = cant;
+            int cant = parseIntOrDefault(txt_refuerzos.getText().trim(), 2);
+            b.numRefuerzos = Math.max(2, cant);
         } else {
             b.numRefuerzos = 0;
         }
+
         return b;
     }
 
@@ -953,38 +1001,61 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         return total;
     }
     
+    private void registrarBoxEnModuloActual(BoxModel b) {
+        if (moduloEnConstruccion == null) {
+            moduloEnConstruccion = new SavedModules();
+            moduloEnConstruccion.anchoMm = b.anchoMm;
+            moduloEnConstruccion.altoMm  = b.altoMm;
+            moduloEnConstruccion.fondoMm = b.fondoMm;
+            moduloEnConstruccion.materialEstructuraId = b.materialEstructuraId;
+            moduloEnConstruccion.materialFondoId      = b.materialFondoId;
+        }
+
+        moduloEnConstruccion.lateralIzq     |= b.lateralIzq;
+        moduloEnConstruccion.lateralDer     |= b.lateralDer;
+        moduloEnConstruccion.lateralInterno |= b.lateralInterno;
+        moduloEnConstruccion.piso           |= b.piso;
+        moduloEnConstruccion.techo          |= b.techo;
+        moduloEnConstruccion.fondo          |= b.fondo;
+
+        if (b.estantesActivos && b.numEstantes > 0) {
+            moduloEnConstruccion.estantesActivos = true;
+            moduloEnConstruccion.numEstantes += b.numEstantes;
+            if (b.materialEstanteExteriorId != null) moduloEnConstruccion.materialEstanteExteriorId = b.materialEstanteExteriorId;
+            if (b.materialEstanteInteriorId != null) moduloEnConstruccion.materialEstanteInteriorId = b.materialEstanteInteriorId;
+        }
+
+        if (b.puertasActivas && b.numPuertas > 0) {
+            moduloEnConstruccion.puertasActivas = true;
+            moduloEnConstruccion.numPuertas += b.numPuertas;
+            if (b.materialPuertaExteriorId != null) moduloEnConstruccion.materialPuertaExteriorId = b.materialPuertaExteriorId;
+            if (b.materialPuertaInteriorId != null) moduloEnConstruccion.materialPuertaInteriorId = b.materialPuertaInteriorId;
+        }
+
+        if (b.gavetasActivas && b.numGavetas > 0) {
+            moduloEnConstruccion.gavetasActivas = true;
+            moduloEnConstruccion.numGavetas += b.numGavetas;
+            moduloEnConstruccion.tipoGaveta = b.tipoGaveta;
+            if (b.materialGavetaExteriorId != null) moduloEnConstruccion.materialGavetaExteriorId = b.materialGavetaExteriorId;
+            if (b.materialGavetaInteriorId != null) moduloEnConstruccion.materialGavetaInteriorId = b.materialGavetaInteriorId;
+        }
+
+        if (b.refuerzosActivos && b.numRefuerzos > 0) {
+            moduloEnConstruccion.refuerzosActivos = true;
+            moduloEnConstruccion.numRefuerzos += b.numRefuerzos;
+        }
+    }
+
     private SavedModules buildSavedModuleFromPanel(String nombre) {
-        BoxModel b = buildBoxModelFromPanel();
-
-        // Puede ajustar estos valores si luego los mete a UI
-        double desperdicioPct = 0.12;
-        boolean incluyeCanto = true;
-        double costoCantoPorMl = 1200;
-        double manoObraPct = 0.25;
-
-        SavedModules sm = new SavedModules();
+        SavedModules sm = (moduloEnConstruccion != null) ? moduloEnConstruccion : new SavedModules();
         sm.nombre = nombre;
+        sm.extras = new ArrayList<>(extrasAgregados);
+        sm.decorativos = new ArrayList<>(decorativosAgregados);
 
-        sm.anchoMm = b.anchoMm;
-        sm.altoMm = b.altoMm;
-        sm.fondoMm = b.fondoMm;
-
-        sm.lateralIzq = b.lateralIzq;
-        sm.lateralDer = b.lateralDer;
-        sm.piso = b.piso;
-        sm.techo = b.techo;
-        sm.fondo = b.fondo;
-
-        sm.estantesActivos = b.estantesActivos;
-        sm.numEstantes = b.numEstantes;
-
-        sm.materialEstructuraId = b.materialEstructuraId;
-        sm.materialFondoId = b.materialFondoId;
-
-        sm.desperdicioPct = desperdicioPct;
-        sm.incluyeCanto = incluyeCanto;
-        sm.costoCantoPorMl = costoCantoPorMl;
-        sm.manoObraPct = manoObraPct;
+        sm.desperdicioPct  = 0.12;
+        sm.incluyeCanto    = true;
+        sm.costoCantoPorMl = 1200;
+        sm.manoObraPct     = 0.25;
 
         return sm;
     }
@@ -1071,6 +1142,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         btn_agregarEnTabla = new javax.swing.JButton();
         btn_editarPrecios = new javax.swing.JButton();
         jLabel9 = new javax.swing.JLabel();
+        btn_decorativos = new javax.swing.JButton();
         jTabbedPane2 = new javax.swing.JTabbedPane();
 
         setClosable(true);
@@ -1131,11 +1203,14 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         jPanel2.setForeground(javax.swing.UIManager.getDefaults().getColor("Tree.selectionBorderColor"));
 
         btn_agregarMaterialExcel.setText("Agregar");
+        btn_agregarMaterialExcel.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_agregarMaterialExcel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btn_agregarMaterialExcelActionPerformed(evt);
             }
         });
+
+        cbx_excelPresupuesto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jLabel1.setText("Cantidad:");
@@ -1288,7 +1363,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(jPanel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap(10, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jPanel4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1417,7 +1492,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addComponent(chbx_LatDer))
                             .addComponent(jLabel10, javax.swing.GroupLayout.PREFERRED_SIZE, 326, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(0, 0, Short.MAX_VALUE))))
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
         jPanel4Layout.setVerticalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1495,16 +1570,29 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         jLabel9.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/info-32.png"))); // NOI18N
         jLabel9.setText("Acciones rápidas");
 
+        btn_decorativos.setBackground(new java.awt.Color(0, 153, 51));
+        btn_decorativos.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btn_decorativos.setForeground(new java.awt.Color(255, 255, 255));
+        btn_decorativos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/amphora-32.png"))); // NOI18N
+        btn_decorativos.setText("Añadir decorativos");
+        btn_decorativos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_decorativos.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btn_decorativosActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel5Layout = new javax.swing.GroupLayout(jPanel5);
         jPanel5.setLayout(jPanel5Layout);
         jPanel5Layout.setHorizontalGroup(
             jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel5Layout.createSequentialGroup()
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel5Layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btn_editarPrecios, javax.swing.GroupLayout.DEFAULT_SIZE, 227, Short.MAX_VALUE)
-                    .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.DEFAULT_SIZE, 227, Short.MAX_VALUE)
-                    .addComponent(jLabel9, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(btn_decorativos, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(btn_editarPrecios, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 227, Short.MAX_VALUE)
+                    .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 227, Short.MAX_VALUE)
+                    .addComponent(jLabel9, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
         jPanel5Layout.setVerticalGroup(
@@ -1513,10 +1601,12 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                 .addContainerGap()
                 .addComponent(jLabel9)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btn_editarPrecios, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addComponent(btn_agregarEnTabla, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btn_decorativos, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btn_editarPrecios, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
         );
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -1525,28 +1615,27 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel1Layout.createSequentialGroup()
-                                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(10, 10, 10)
-                                .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel1Layout.createSequentialGroup()
-                                .addComponent(btn_addToDataBase, javax.swing.GroupLayout.PREFERRED_SIZE, 452, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel5)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(lbl_resultado, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                            .addComponent(jScrollPane1))
-                        .addGap(18, 18, 18)
-                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 452, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(39, Short.MAX_VALUE))
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addGroup(jPanel1Layout.createSequentialGroup()
+                            .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(10, 10, 10)
+                            .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel1Layout.createSequentialGroup()
+                                    .addComponent(btn_addToDataBase, javax.swing.GroupLayout.PREFERRED_SIZE, 452, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                    .addComponent(jLabel5)
+                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                    .addComponent(lbl_resultado, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                .addComponent(jScrollPane1))
+                            .addGap(18, 18, 18)
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 452, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1605,6 +1694,7 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
             CostCalculator.CostSummary sum = cc.calcular(piezas, materialCatalog);
 
             renderPiezas(piezas, false);
+            registrarBoxEnModuloActual(b);
 
             double costoEmpresa = costoMaterialesConIvaEmpresaDesdeSum(sum); // ✅ fila 44
 
@@ -1711,9 +1801,23 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_chbx_gavetasActionPerformed
 
     private void btn_agregarMaterialExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_agregarMaterialExcelActionPerformed
-        ItemPrecio it = (ItemPrecio) cbx_excelPresupuesto.getSelectedItem();
+        Object seleccionado = cbx_excelPresupuesto.getSelectedItem();
+        ItemPrecio it = null;
+
+        if (seleccionado instanceof ItemPrecio) {
+            it = (ItemPrecio) seleccionado;
+        } else if (seleccionado instanceof String) {
+            String buscado = normalizarBusqueda((String) seleccionado);
+            for (ItemPrecio item : todosItemsExcel) {
+                if (normalizarBusqueda(item.descripcion).equals(buscado)) {
+                    it = item;
+                    break;
+                }
+            }
+        }
+
         if (it == null) {
-            JOptionPane.showMessageDialog(this, "Seleccione un material del combo.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Seleccione un material válido de la lista.", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
         if (!it.tienePrecio || it.precioFAK <= 0) {
@@ -1724,7 +1828,9 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         int cant;
         try {
             cant = Integer.parseInt(txt_cantMaterialExcel.getText().trim());
-            if (cant <= 0) throw new NumberFormatException();
+            if (cant <= 0) {
+                throw new NumberFormatException();
+            }
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Cantidad inválida.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
@@ -1734,7 +1840,6 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
         double iva = costoSinIva * IVA;
         double total = costoSinIva + iva;
 
-        // Agregar a tabla AK como “extra” (sin metros)
         ak.addRow(new Object[]{
             cant,
             it.descripcion,
@@ -1743,16 +1848,15 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
             money(iva),
             money(total)
         });
+        extrasAgregados.add(new SavedModules.ExtraGuardado(cant, it.descripcion));
 
-        // acumular costo empresa con IVA (así luego lo mete al mobiliario)
         costoMateriales += total;
 
         actualizarResumenCliente(costoMateriales);
         lbl_resultado.setText("Total: " + money(costoMateriales));
 
-        // limpiar para el siguiente
         txt_cantMaterialExcel.setText("");
-        cbx_excelPresupuesto.setSelectedItem(null);
+        restaurarComboExcel();
         txt_cantMaterialExcel.requestFocusInWindow();
     }//GEN-LAST:event_btn_agregarMaterialExcelActionPerformed
 
@@ -1762,53 +1866,150 @@ public class Ifrm_CrearModulos extends javax.swing.JInternalFrame {
                 throw new IllegalStateException("Catálogo de módulos no inicializado.");
             }
 
-            // ✅ Primero: validar que ya se calculó el costo
             if (costoMateriales <= 0) {
                 JOptionPane.showMessageDialog(this,
-                    "Primero debe calcular el costo (botón Agregar) antes de guardar el módulo.",
-                    "Aviso", JOptionPane.INFORMATION_MESSAGE);
+                        "Primero debe calcular el costo (botón Agregar) antes de guardar el módulo.",
+                        "Aviso", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
 
-            // ✅ Pedir nombre
             String nombre = JOptionPane.showInputDialog(this, "Nombre del módulo a guardar:");
-            if (nombre == null) return; // canceló
+            if (nombre == null) {
+                return;
+            }
             nombre = nombre.trim();
 
             if (nombre.isEmpty()) {
                 JOptionPane.showMessageDialog(this,
-                    "Debe indicar un nombre.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                        "Debe indicar un nombre.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            // ✅ Construir y guardar
             SavedModules sm = buildSavedModuleFromPanel(nombre);
-
-            // Guardar el costo calculado (empresa con IVA)
             sm.costoMateriales = costoMateriales;
 
             moduleCatalog.addOrUpdate(sm);
 
             JOptionPane.showMessageDialog(this,
-                "Módulo guardado en data/modules.json:\n" + nombre,
-                "OK", JOptionPane.INFORMATION_MESSAGE);
+                    "Módulo guardado en data/modules.json:\n" + nombre,
+                    "OK", JOptionPane.INFORMATION_MESSAGE);
             limpiarTablasDespuesDeGuardar();
 
         } catch (Exception ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this,
-                ex.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
+                    ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btn_addToDataBaseActionPerformed
+
+    private void btn_decorativosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_decorativosActionPerformed
+        Object[] opciones = {"Decorativo", "Filler", "Tapas", "Cenefas"};
+        int r = JOptionPane.showOptionDialog(
+                this,
+                "¿Qué tipo de decorativo desea añadir?",
+                "Añadir decorativos",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opciones,
+                opciones[0]
+        );
+
+        if (r == JOptionPane.CLOSED_OPTION || r < 0) {
+            return;
         }
 
-    }//GEN-LAST:event_btn_addToDataBaseActionPerformed
+        String tipoDecorativo = opciones[r].toString();
+
+        // Segundo diálogo: pedir altura, anchura, cantidad y material
+        JTextField txtAlto = new JTextField();
+        JTextField txtAncho = new JTextField();
+        JTextField txtCant = new JTextField("1");
+
+        JComboBox<Material> cbxMat = new JComboBox<>(
+                materialCatalog.list().toArray(new Material[0])
+        );
+        Object matExteriorActual = cbx_materialExterior.getSelectedItem();
+        if (matExteriorActual instanceof Material) {
+            cbxMat.setSelectedItem(matExteriorActual);
+        }
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
+        panel.add(new JLabel("Altura (mm):"));
+        panel.add(txtAlto);
+        panel.add(new JLabel("Anchura (mm):"));
+        panel.add(txtAncho);
+        panel.add(new JLabel("Cantidad:"));
+        panel.add(txtCant);
+        panel.add(new JLabel("Material:"));
+        panel.add(cbxMat);
+
+        int ok = JOptionPane.showConfirmDialog(
+                this,
+                panel,
+                "Dimensiones de " + tipoDecorativo,
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (ok != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            int altoMm = Integer.parseInt(txtAlto.getText().trim());
+            int anchoMm = Integer.parseInt(txtAncho.getText().trim());
+            int cantidad = Integer.parseInt(txtCant.getText().trim());
+
+            if (altoMm <= 0 || anchoMm <= 0 || cantidad <= 0) {
+                JOptionPane.showMessageDialog(this,
+                        "Altura, anchura y cantidad deben ser mayores a 0.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            Material mat = (Material) cbxMat.getSelectedItem();
+            if (mat == null) {
+                JOptionPane.showMessageDialog(this,
+                        "Debe seleccionar un material válido.",
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            double m2 = (altoMm / 1000.0) * (anchoMm / 1000.0) * cantidad;
+            double costoSinIva = m2 * mat.getCostoPorM2();
+            double iva = costoSinIva * IVA;
+            double total = costoSinIva + iva;
+
+            ak.addRow(new Object[]{
+                cantidad,
+                tipoDecorativo + " (" + mat.getNombre() + ") " + altoMm + "x" + anchoMm + "mm",
+                String.format("%,.3f m²", m2),
+                money(costoSinIva),
+                money(iva),
+                money(total)
+            });
+            decorativosAgregados.add(new SavedModules.DecorativoGuardado(cantidad, tipoDecorativo, mat.getNombre(), altoMm, anchoMm));
+
+            costoMateriales += total;
+            actualizarResumenCliente(costoMateriales);
+            lbl_resultado.setText("Total: " + money(costoMateriales));
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Ingrese solo números enteros válidos para altura, anchura y cantidad.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btn_decorativosActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btn_addToDataBase;
     private javax.swing.JButton btn_agregarEnTabla;
     private javax.swing.JButton btn_agregarMaterialExcel;
+    private javax.swing.JButton btn_decorativos;
     private javax.swing.JButton btn_editarPrecios;
     private javax.swing.JComboBox<ItemPrecio> cbx_excelPresupuesto;
     private javax.swing.JComboBox cbx_materialExterior;

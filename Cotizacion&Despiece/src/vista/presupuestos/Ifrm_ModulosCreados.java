@@ -41,7 +41,14 @@ import javax.swing.JTable;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
 import java.awt.RenderingHints;
+import java.util.ArrayList;
 import modelo.presupuestos.ArchivoSeguroUtil;
 
 
@@ -52,7 +59,7 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     private static final double GANANCIA_AK = 2.2;
     private static final double DESCUENTO_PCT = 0.20;
     private double totalEmpresaConIvaAcumulado = 0.0;
-
+    private final List<SavedModules> modulosEnTabla = new ArrayList<>();
     private boolean updatingIvi = false;
 
     // filas editables (sección B)
@@ -126,21 +133,21 @@ public class Ifrm_ModulosCreados extends javax.swing.JInternalFrame {
     }
     
 
-private String getCellString(Row row, int col, DataFormatter fmt, FormulaEvaluator eval) {
-    if (row == null || col < 0) return "";
-    Cell cell = row.getCell(col, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
-    if (cell == null) return "";
-    return fmt.formatCellValue(cell, eval);
-}
+    private String getCellString(Row row, int col, DataFormatter fmt, FormulaEvaluator eval) {
+        if (row == null || col < 0) return "";
+        Cell cell = row.getCell(col, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        if (cell == null) return "";
+        return fmt.formatCellValue(cell, eval);
+    }
 
-private String norm(String s) {
-    if (s == null) return "";
-    s = s.trim().toLowerCase();
-    s = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
-            .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
-    s = s.replaceAll("\\s+", " ");
-    return s;
-}
+    private String norm(String s) {
+        if (s == null) return "";
+        s = s.trim().toLowerCase();
+        s = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        s = s.replaceAll("\\s+", " ");
+        return s;
+    }
 
     private double parseMoneyFlexible(String s) {
         if (s == null) {
@@ -813,6 +820,7 @@ private String norm(String s) {
                 money(ivaEmpresaTotal), // IVA total fila
                 money(empresaConIvaTotal) // Total con IVA (empresa) total fila
             });
+            modulosEnTabla.add(sm);
 
             // ✅ Recalcular acumulado desde la tabla (sin parse raro extra)
             totalEmpresaConIvaAcumulado = sumarColumnaComoDouble(4); // columna "Total"
@@ -832,6 +840,9 @@ private String norm(String s) {
             return;
         }
         model.removeRow(row);
+        if(row < modulosEnTabla.size()){
+            modulosEnTabla.remove(row);
+        }
 
         // ✅ Recalcular acumulado y refrescar tabla amarilla
         totalEmpresaConIvaAcumulado = sumarColumnaComoDouble(4); // columna "Total"
@@ -1166,9 +1177,12 @@ private String norm(String s) {
     private void btn_exportarPDFActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_exportarPDFActionPerformed
         JTable tabla = jtbl_presupuestoCliente;
 
-        // Si hay una celda editándose, confirma el valor y quita la selección azul
+        // Confirmar cualquier edición activa en ambas tablas
         if (tabla.isEditing()) {
             tabla.getCellEditor().stopCellEditing();
+        }
+        if (jtbl_extras.isEditing()) {
+            jtbl_extras.getCellEditor().stopCellEditing();
         }
         tabla.clearSelection();
 
@@ -1202,7 +1216,6 @@ private String norm(String s) {
             int ancho = tabla.getWidth() > 0 ? tabla.getWidth() : tabla.getPreferredSize().width;
             int alto = tabla.getHeight() > 0 ? tabla.getHeight() : tabla.getPreferredSize().height;
 
-            // Renderizado a 3x para que el texto y los bordes salgan nítidos
             int escala = 3;
             BufferedImage img = new BufferedImage(ancho * escala, alto * escala, BufferedImage.TYPE_INT_RGB);
             Graphics2D g2 = img.createGraphics();
@@ -1223,12 +1236,16 @@ private String norm(String s) {
                 PdfWriter.getInstance(doc, fos);
                 doc.open();
 
+                // Página 1: Cotización general
                 com.lowagie.text.Image pdfImg = com.lowagie.text.Image.getInstance(baos.toByteArray());
                 float anchoUtil = doc.getPageSize().getWidth() - 72;
                 float altoUtil = doc.getPageSize().getHeight() - 72;
                 pdfImg.scaleToFit(anchoUtil, altoUtil);
                 pdfImg.setAlignment(com.lowagie.text.Image.ALIGN_CENTER);
                 doc.add(pdfImg);
+
+                // Página 2: Detalle de componentes y herrajes (sin nomenclatura interna ni precios)
+                agregarDesgloseCliente(doc);
 
                 doc.close();
             }
@@ -1241,6 +1258,152 @@ private String norm(String s) {
         }
     }//GEN-LAST:event_btn_exportarPDFActionPerformed
 
+    private void agregarDesgloseCliente(Document doc) throws Exception {
+        int totalPuertas = 0;
+        int totalGavetas = 0;
+        int totalEstantes = 0;
+
+        java.util.Map<String, Double> mapaHerrajes = new java.util.LinkedHashMap<>();
+
+        // 1) Leer puertas, gavetas, estantes y extras del Excel guardados en cada módulo agregado
+        int filasModulos = Math.min(model.getRowCount(), modulosEnTabla.size());
+        for (int i = 0; i < filasModulos; i++) {
+            int cant = (int) Math.round(parseDoubleFlexible(model.getValueAt(i, 0)));
+            if (cant <= 0) {
+                continue;
+            }
+
+            SavedModules sm = modulosEnTabla.get(i);
+            if (sm.puertasActivas && sm.numPuertas > 0) {
+                totalPuertas += sm.numPuertas * cant;
+            }
+            if (sm.gavetasActivas && sm.numGavetas > 0) {
+                totalGavetas += sm.numGavetas * cant;
+            }
+            if (sm.estantesActivos && sm.numEstantes > 0) {
+                totalEstantes += sm.numEstantes * cant;
+            }
+
+            if (sm.extras != null) {
+                for (SavedModules.ExtraGuardado ex : sm.extras) {
+                    if (ex != null && ex.cantidad > 0 && ex.descripcion != null && !ex.descripcion.isBlank()) {
+                        mapaHerrajes.merge(ex.descripcion.trim(), (double) (ex.cantidad * cant), Double::sum);
+                    }
+                }
+            }
+        }
+
+        // 2) Sumar también los herrajes/extras seleccionados en la tabla inferior (jtbl_extras)
+        for (int i = 0; i < modelBdPrecios.getRowCount(); i++) {
+            double cant = parseDoubleFlexible(modelBdPrecios.getValueAt(i, 0));
+            if (cant <= 0) {
+                continue;
+            }
+
+            String desc = String.valueOf(modelBdPrecios.getValueAt(i, 1)).trim();
+            if (!desc.isEmpty()) {
+                mapaHerrajes.merge(desc, cant, Double::sum);
+            }
+        }
+
+        List<String[]> herrajesIncluidos = new ArrayList<>();
+        for (java.util.Map.Entry<String, Double> entry : mapaHerrajes.entrySet()) {
+            double cant = entry.getValue();
+            String cantTxt = (cant == Math.floor(cant))
+                    ? String.valueOf((long) cant)
+                    : String.format("%,.2f", cant);
+            herrajesIncluidos.add(new String[]{cantTxt, entry.getKey()});
+        }
+
+        boolean hayComponentes = (totalPuertas > 0 || totalGavetas > 0 || totalEstantes > 0);
+        if (!hayComponentes && herrajesIncluidos.isEmpty()) {
+            return;
+        }
+
+        doc.newPage();
+
+        com.lowagie.text.Font fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, new Color(35, 35, 35));
+        com.lowagie.text.Font fSubtitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);
+        com.lowagie.text.Font fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, new Color(35, 35, 35));
+        com.lowagie.text.Font fTexto = FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(45, 45, 45));
+
+        Color colorBarra = new Color(64, 64, 64);
+        Color colorHeader = new Color(242, 242, 242);
+        Color colorBorde = new Color(210, 210, 210);
+
+        Paragraph titulo = new Paragraph("Detalle de Mobiliario y Herrajes Incluidos", fTitulo);
+        titulo.setAlignment(Element.ALIGN_CENTER);
+        titulo.setSpacingAfter(14f);
+        doc.add(titulo);
+
+        // Tabla A: Solo puertas, gavetas y estantes
+        if (hayComponentes) {
+            PdfPTable tblResumen = new PdfPTable(new float[]{1.2f, 5.8f});
+            tblResumen.setWidthPercentage(100);
+            tblResumen.setSpacingAfter(16f);
+
+            PdfPCell barra = new PdfPCell(new Phrase("Componentes del mobiliario", fSubtitulo));
+            barra.setColspan(2);
+            barra.setBackgroundColor(colorBarra);
+            barra.setPadding(6f);
+            barra.setBorderColor(colorBarra);
+            tblResumen.addCell(barra);
+
+            agregarFilaDesglose(tblResumen, "Cant.", "Componente", fHeader, colorHeader, colorBorde);
+            if (totalPuertas > 0) {
+                agregarFilaDesglose(tblResumen, String.valueOf(totalPuertas), "Puertas", fTexto, Color.WHITE, colorBorde);
+            }
+            if (totalGavetas > 0) {
+                agregarFilaDesglose(tblResumen, String.valueOf(totalGavetas), "Gavetas", fTexto, Color.WHITE, colorBorde);
+            }
+            if (totalEstantes > 0) {
+                agregarFilaDesglose(tblResumen, String.valueOf(totalEstantes), "Estantes / repisas internas", fTexto, Color.WHITE, colorBorde);
+            }
+
+            doc.add(tblResumen);
+        }
+
+        // Tabla B: Únicamente herrajes y extras del Excel (sin precios)
+        if (!herrajesIncluidos.isEmpty()) {
+            PdfPTable tblHerrajes = new PdfPTable(new float[]{1.2f, 5.8f});
+            tblHerrajes.setWidthPercentage(100);
+            tblHerrajes.setHeaderRows(2);
+
+            PdfPCell barra = new PdfPCell(new Phrase("Herrajes, accesorios y extras incluidos", fSubtitulo));
+            barra.setColspan(2);
+            barra.setBackgroundColor(colorBarra);
+            barra.setPadding(6f);
+            barra.setBorderColor(colorBarra);
+            tblHerrajes.addCell(barra);
+
+            agregarFilaDesglose(tblHerrajes, "Cant.", "Descripción", fHeader, colorHeader, colorBorde);
+            for (String[] fila : herrajesIncluidos) {
+                agregarFilaDesglose(tblHerrajes, fila[0], fila[1], fTexto, Color.WHITE, colorBorde);
+            }
+
+            doc.add(tblHerrajes);
+        }
+    }
+    
+    private void agregarFilaDesglose(PdfPTable tabla, String col1, String col2, com.lowagie.text.Font fuente, Color fondo, Color borde) {
+        PdfPCell c1 = new PdfPCell(new Phrase(col1, fuente));
+        c1.setHorizontalAlignment(Element.ALIGN_CENTER);
+        c1.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c1.setBackgroundColor(fondo);
+        c1.setBorderColor(borde);
+        c1.setPadding(5f);
+
+        PdfPCell c2 = new PdfPCell(new Phrase(col2, fuente));
+        c2.setHorizontalAlignment(Element.ALIGN_LEFT);
+        c2.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c2.setBackgroundColor(fondo);
+        c2.setBorderColor(borde);
+        c2.setPadding(5f);
+
+        tabla.addCell(c1);
+        tabla.addCell(c2);
+    }
+    
     private void btn_refrescarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_refrescarExcelActionPerformed
         
     }//GEN-LAST:event_btn_refrescarExcelActionPerformed

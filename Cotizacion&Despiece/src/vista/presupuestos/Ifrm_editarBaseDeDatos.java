@@ -14,6 +14,15 @@ import modelo.presupuestos.MaterialCatalog;
 import modelo.presupuestos.FurnitureCostCalculator;
 import modelo.presupuestos.FurnitureCostBreakdown;
 import vista.UiUtils;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import modelo.presupuestos.Material;
 
 
 public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
@@ -35,6 +44,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         initComponents();
         initData();
         initTable();
+        initMenuContextualTabla();
         loadModulesToTable();
 
         // por defecto: no se puede guardar hasta activar edición
@@ -267,6 +277,140 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
             // Si quiere ser más estricto, también valide que exista la columna "Precio F AK"
             // (su loader ya lo busca, pero aquí lo detecta antes de reemplazar el archivo).
         }
+    }
+    
+    private void initMenuContextualTabla() {
+        JPopupMenu popup = new JPopupMenu();
+        JMenuItem itemPropiedades = new JMenuItem("Propiedades");
+        itemPropiedades.addActionListener(e -> {
+            int viewRow = jTable1.getSelectedRow();
+            if (viewRow < 0) {
+                return;
+            }
+            int modelRow = jTable1.convertRowIndexToModel(viewRow);
+            if (modelRow >= 0 && modelRow < cache.size()) {
+                mostrarPropiedadesModulo(cache.get(modelRow));
+            }
+        });
+        popup.add(itemPropiedades);
+
+        jTable1.addMouseListener(new MouseAdapter() {
+            private void mostrarSiEsPopup(MouseEvent e) {
+                if (e.isPopupTrigger()) {
+                    int row = jTable1.rowAtPoint(e.getPoint());
+                    if (row >= 0) {
+                        jTable1.setRowSelectionInterval(row, row);
+                        popup.show(e.getComponent(), e.getX(), e.getY());
+                    }
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                mostrarSiEsPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                mostrarSiEsPopup(e);
+            }
+        });
+    }
+
+    private String nombreMaterial(String id) {
+        if (id == null || id.isBlank()) {
+            return "No asignado";
+        }
+        if (materialCatalog == null) {
+            return id;
+        }
+        Material mat = materialCatalog.getById(id);
+        return (mat != null) ? mat.getNombre() : id;
+    }
+
+    private void mostrarPropiedadesModulo(SavedModules m) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ID: ").append(m.id).append("\n");
+        sb.append("Nombre: ").append(m.nombre).append("\n");
+
+        boolean tieneCaja = m.anchoMm > 0 || m.altoMm > 0 || m.fondoMm > 0;
+        if (tieneCaja) {
+            sb.append("Dimensiones: ").append(m.anchoMm).append(" x ")
+                    .append(m.altoMm).append(" x ").append(m.fondoMm).append(" mm\n");
+            sb.append("Material exterior: ").append(nombreMaterial(m.materialEstructuraId)).append("\n");
+            sb.append("Material interior: ").append(nombreMaterial(m.materialFondoId)).append("\n");
+        } else {
+            sb.append("Dimensiones: Sin estructura (solo herrajes/decorativos)\n");
+        }
+
+        sb.append("\n--- ESTRUCTURA ---\n");
+        sb.append("• Lateral izquierdo: ").append(m.lateralIzq ? "Sí" : "No").append("\n");
+        sb.append("• Lateral interno: ").append(m.lateralInterno ? "Sí" : "No").append("\n");
+        sb.append("• Lateral derecho: ").append(m.lateralDer ? "Sí" : "No").append("\n");
+        sb.append("• Piso: ").append(m.piso ? "Sí" : "No").append("\n");
+        sb.append("• Techo: ").append(m.techo ? "Sí" : "No").append("\n");
+        sb.append("• Respaldo: ").append(m.fondo ? "Sí" : "No").append("\n");
+        sb.append("• Refuerzos: ").append(m.refuerzosActivos ? ("Sí (" + m.numRefuerzos + ")") : "No").append("\n");
+
+        sb.append("\n--- COMPONENTES ---\n");
+        if (m.estantesActivos && m.numEstantes > 0) {
+            sb.append("• Estantes: ").append(m.numEstantes)
+                    .append(" | Ext: ").append(nombreMaterial(m.materialEstanteExteriorId))
+                    .append(" | Int: ").append(nombreMaterial(m.materialEstanteInteriorId)).append("\n");
+        } else {
+            sb.append("• Estantes: No\n");
+        }
+
+        if (m.puertasActivas && m.numPuertas > 0) {
+            sb.append("• Puertas: ").append(m.numPuertas)
+                    .append(" | Ext: ").append(nombreMaterial(m.materialPuertaExteriorId))
+                    .append(" | Int: ").append(nombreMaterial(m.materialPuertaInteriorId)).append("\n");
+        } else {
+            sb.append("• Puertas: No\n");
+        }
+
+        if (m.gavetasActivas && m.numGavetas > 0) {
+            String tipo = (m.tipoGaveta != null) ? m.tipoGaveta.name() : "COCINA";
+            sb.append("• Gavetas: ").append(m.numGavetas).append(" (").append(tipo).append(")")
+                    .append(" | Ext: ").append(nombreMaterial(m.materialGavetaExteriorId))
+                    .append(" | Int: ").append(nombreMaterial(m.materialGavetaInteriorId)).append("\n");
+        } else {
+            sb.append("• Gavetas: No\n");
+        }
+
+        sb.append("\n--- DECORATIVOS ---\n");
+        if (m.decorativos != null && !m.decorativos.isEmpty()) {
+            for (SavedModules.DecorativoGuardado d : m.decorativos) {
+                sb.append("• ").append(d.cantidad).append("x ").append(d.tipo)
+                        .append(" (").append(d.materialNombre).append(") ")
+                        .append(d.altoMm).append("x").append(d.anchoMm).append("mm\n");
+            }
+        } else {
+            sb.append("• Ninguno\n");
+        }
+
+        sb.append("\n--- HERRAJES / EXTRAS DEL EXCEL ---\n");
+        if (m.extras != null && !m.extras.isEmpty()) {
+            for (SavedModules.ExtraGuardado ex : m.extras) {
+                sb.append("• ").append(ex.cantidad).append("x ").append(ex.descripcion).append("\n");
+            }
+        } else {
+            sb.append("• Ninguno\n");
+        }
+
+        sb.append("\nCosto materiales (con IVA empresa): ").append(money(m.costoMateriales));
+
+        JTextArea area = new JTextArea(sb.toString());
+        area.setEditable(false);
+        area.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setCaretPosition(0);
+
+        JScrollPane sp = new JScrollPane(area);
+        sp.setPreferredSize(new Dimension(500, 420));
+
+        JOptionPane.showMessageDialog(this, sp, "Propiedades - " + m.nombre, JOptionPane.PLAIN_MESSAGE);
     }
 
     
