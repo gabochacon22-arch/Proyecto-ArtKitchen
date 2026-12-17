@@ -27,6 +27,7 @@ public class frm_principal extends javax.swing.JFrame {
         this.setMinimumSize(new java.awt.Dimension(960, 600));
         this.setExtendedState(this.MAXIMIZED_BOTH);
         dkp_principal.setLayout(null);
+        btn_editarBaseDatos.setVisible(modelo.seguridad.AuthService.esAdmin());
 
         int altoBarra = jPanel1.getHeight();
         jPanel1.setBounds(0, 0, this.getWidth(), altoBarra);
@@ -110,6 +111,7 @@ public class frm_principal extends javax.swing.JFrame {
         jpn_panelMover = new javax.swing.JPanel();
         btn_despieces = new javax.swing.JButton();
         btn_presupuesto = new javax.swing.JButton();
+        btn_usuarios = new javax.swing.JButton();
         jpn_panelDespieces = new javax.swing.JPanel();
         btn_cocinas = new javax.swing.JButton();
         btn_baños = new javax.swing.JButton();
@@ -176,6 +178,17 @@ public class frm_principal extends javax.swing.JFrame {
             }
         });
 
+        btn_usuarios.setBackground(new java.awt.Color(226, 166, 67));
+        btn_usuarios.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        btn_usuarios.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/user-48.png"))); // NOI18N
+        btn_usuarios.setText("Usuarios");
+        btn_usuarios.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btn_usuarios.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btn_usuariosActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jpn_panelMoverLayout = new javax.swing.GroupLayout(jpn_panelMover);
         jpn_panelMover.setLayout(jpn_panelMoverLayout);
         jpn_panelMoverLayout.setHorizontalGroup(
@@ -184,7 +197,8 @@ public class frm_principal extends javax.swing.JFrame {
                 .addContainerGap(36, Short.MAX_VALUE)
                 .addGroup(jpn_panelMoverLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(btn_presupuesto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btn_despieces, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(btn_despieces, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(btn_usuarios, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap(26, Short.MAX_VALUE))
         );
         jpn_panelMoverLayout.setVerticalGroup(
@@ -194,7 +208,9 @@ public class frm_principal extends javax.swing.JFrame {
                 .addComponent(btn_despieces, javax.swing.GroupLayout.PREFERRED_SIZE, 96, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 83, Short.MAX_VALUE)
                 .addComponent(btn_presupuesto, javax.swing.GroupLayout.PREFERRED_SIZE, 96, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(420, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 83, Short.MAX_VALUE)
+                .addComponent(btn_usuarios, javax.swing.GroupLayout.PREFERRED_SIZE, 96, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(278, Short.MAX_VALUE))
         );
 
         jpn_panelDespieces.setBackground(new java.awt.Color(111, 111, 110));
@@ -268,6 +284,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_calcularPresupuesto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/crearModulos.png"))); // NOI18N
         btn_calcularPresupuesto.setText("<html><center>Crear<br>Módulo</center></html> ");
         btn_calcularPresupuesto.setToolTipText("");
+        btn_calcularPresupuesto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_calcularPresupuesto.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btn_calcularPresupuestoActionPerformed(evt);
@@ -280,6 +297,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_calcularPresupuesto1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/calcularPresupuesto.png"))); // NOI18N
         btn_calcularPresupuesto1.setText("<html><center>Presupuesto<br>Módulos<br>Creados</center></html> ");
         btn_calcularPresupuesto1.setToolTipText("");
+        btn_calcularPresupuesto1.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_calcularPresupuesto1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btn_calcularPresupuesto1ActionPerformed(evt);
@@ -292,6 +310,7 @@ public class frm_principal extends javax.swing.JFrame {
         btn_editarBaseDatos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/imagenes/baseDeDatos.png"))); // NOI18N
         btn_editarBaseDatos.setText("<html><center>Editar<br>Base de<br>Datos</center></html> ");
         btn_editarBaseDatos.setToolTipText("");
+        btn_editarBaseDatos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btn_editarBaseDatos.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btn_editarBaseDatosActionPerformed(evt);
@@ -303,12 +322,12 @@ public class frm_principal extends javax.swing.JFrame {
         jpn_panelPresupuestoLayout.setHorizontalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jpn_panelPresupuestoLayout.createSequentialGroup()
-                .addContainerGap(9, Short.MAX_VALUE)
+                .addContainerGap(8, Short.MAX_VALUE)
                 .addGroup(jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(btn_calcularPresupuesto1)
                     .addComponent(btn_editarBaseDatos)
                     .addComponent(btn_calcularPresupuesto))
-                .addContainerGap(9, Short.MAX_VALUE))
+                .addContainerGap(8, Short.MAX_VALUE))
         );
         jpn_panelPresupuestoLayout.setVerticalGroup(
             jpn_panelPresupuestoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -338,7 +357,7 @@ public class frm_principal extends javax.swing.JFrame {
                 .addComponent(jpn_panelDespieces, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jpn_panelPresupuesto, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 356, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         dkp_principalLayout.setVerticalGroup(
             dkp_principalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -500,6 +519,10 @@ public class frm_principal extends javax.swing.JFrame {
         } 
     }//GEN-LAST:event_btn_editarBaseDatosActionPerformed
 
+    private void btn_usuariosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_usuariosActionPerformed
+        new vista.seguridad.Dlg_GestionUsuarios(this).setVisible(true);
+    }//GEN-LAST:event_btn_usuariosActionPerformed
+
     public static void main(String args[]) {
         
         try {
@@ -511,6 +534,12 @@ public class frm_principal extends javax.swing.JFrame {
 
         // Solo un bloque para lanzar la ventana principal
         java.awt.EventQueue.invokeLater(() -> {
+            if (!modelo.seguridad.HardwareLock.verificarEquipo(null)) {
+                System.exit(0);
+            }
+            if (!modelo.seguridad.AuthService.iniciarSesion(null)) {
+                System.exit(0);
+            }
             new frm_principal().setVisible(true);
         });
     }
@@ -525,6 +554,7 @@ public class frm_principal extends javax.swing.JFrame {
     private javax.swing.JButton btn_editarBaseDatos;
     private javax.swing.JButton btn_menu;
     private javax.swing.JButton btn_presupuesto;
+    private javax.swing.JButton btn_usuarios;
     private javax.swing.JDesktopPane dkp_principal;
     private javax.swing.JMenuBar jMenuBar1;
     private javax.swing.JPanel jPanel1;

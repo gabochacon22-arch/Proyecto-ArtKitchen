@@ -1,0 +1,51 @@
+[
+  {
+    "id": "1",
+    "nombre": "Mod 2P Led 980mm",
+    "extras": [
+      {
+        "cantidad": 1,
+        "descripcion": "UniLux FGV Storm Grey - 88 mm x 16\""
+      },
+      {
+        "cantidad": 5,
+        "descripcion": "Tira LED COB convencional no lleva perfil ni Router"
+      }
+    ],
+    "decorativos": [
+      {
+        "cantidad": 1,
+        "tipo": "Decorativo",
+        "materialNombre": "Melamina Nogal",
+        "altoMm": 700,
+        "anchoMm": 980
+      }
+    ],
+    "anchoMm": 980,
+    "altoMm": 700,
+    "fondoMm": 510,
+    "lateralIzq": true,
+    "lateralDer": true,
+    "lateralInterno": false,
+    "piso": true,
+    "techo": false,
+    "fondo": true,
+    "estantesActivos": false,
+    "numEstantes": 0,
+    "puertasActivas": true,
+    "numPuertas": 2,
+    "materialPuertaExteriorId": "1",
+    "materialPuertaInteriorId": "1",
+    "gavetasActivas": false,
+    "numGavetas": 0,
+    "refuerzosActivos": true,
+    "numRefuerzos": 4,
+    "materialEstructuraId": "2",
+    "materialFondoId": "1",
+    "desperdicioPct": 0.12,
+    "incluyeCanto": true,
+    "costoCantoPorMl": 1200.0,
+    "manoObraPct": 0.25,
+    "costoMaterialesEmpresaConIva": 129518.3885448
+  }
+]

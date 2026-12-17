@@ -46,6 +46,7 @@ public class Ifrm_editarBaseDeDatos extends javax.swing.JInternalFrame {
         initTable();
         initMenuContextualTabla();
         loadModulesToTable();
+        
 
         // por defecto: no se puede guardar hasta activar edición
         btn_guardarCambios.setEnabled(false);
