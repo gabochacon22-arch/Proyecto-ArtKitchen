@@ -4,5 +4,11 @@
     "nombre": "Melamina Nogal",
     "espesorMm": 1.0,
     "costoPorM2": 13245.0
+  },
+  {
+    "id": "2",
+    "nombre": "Stainless",
+    "espesorMm": 19.0,
+    "costoPorM2": 22000.0
   }
 ]

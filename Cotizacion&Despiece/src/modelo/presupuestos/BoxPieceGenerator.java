@@ -4,22 +4,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BoxPieceGenerator {
-    
-    
 
     // Ajustes (puede afinarlos según cómo fabriquen)
     private static final int HOLGURA_PUERTA_MM = 2;            // separación perimetral y entre puertas
     private static final int HOLGURA_GAVETA_LATERAL_MM = 13;   // por lado (correderas)
     private static final int HOLGURA_GAVETA_FONDO_MM = 50;     // fondo libre para corredera/holgura
-    
+
     // “Reveals” (separaciones visibles). Ajuste a su gusto.
     private static final int REVEAL_BORDE_MM = 2;     // separación contra bordes externos
     private static final int REVEAL_ENTRE_MM = 2;     // separación entre puertas / entre frentes
-    
+
     private static final int REFUERZO_ANCHO_MM = 100; // 10 cm
     private static final String REFUERZO_MATERIAL_ID = "1";
-
-    
 
     public List<Piece> generar(BoxModel b) {
         b.validar();
@@ -77,7 +73,8 @@ public class BoxPieceGenerator {
             if (matEstInt != null) {
                 piezas.add(pieceConCantoFrontalLargo("Estante (Int)", matEstInt, b.numEstantes, anchoInterno, b.fondoMm));
             }
-        }  
+        }
+
         // ===== REFUERZOS =====
         // Piezas tipo “tira”: largo = anchoInterno, ancho = 100mm, material = melamina
         if (b.refuerzosActivos && b.numRefuerzos >= 2) {
@@ -106,22 +103,17 @@ public class BoxPieceGenerator {
             String matPuertaExt = safeId(b.materialPuertaExteriorId);
             String matPuertaInt = safeId(b.materialPuertaInteriorId);
 
-            // ✅ Exterior (solo si el checkbox está activo)
             if (matPuertaExt != null) {
                 piezas.add(pieceConCantoPerimetral("Puerta (Ext)", matPuertaExt, num, altoPuerta, anchoPuerta));
             }
 
-            // ✅ Interior (solo si el checkbox está activo)
             if (matPuertaInt != null) {
                 piezas.add(pieceConCantoPerimetral("Puerta (Int)", matPuertaInt, num, altoPuerta, anchoPuerta));
             }
         }
 
-
-
         // ====== GAVETAS (FRENTES OVERLAY dentro del hueco) ======
         if (b.gavetasActivas && b.numGavetas > 0) {
-
             int num = b.numGavetas;
 
             int revealsVert = (REVEAL_BORDE_MM * 2) + (REVEAL_ENTRE_MM * (num - 1));
@@ -143,40 +135,35 @@ public class BoxPieceGenerator {
             String matGavExt = safeId(b.materialGavetaExteriorId);
             String matGavInt = safeId(b.materialGavetaInteriorId);
 
-            // ✅ Frentes (agrupados)
+            // Frente de gaveta: usa exterior si está activo; solo usa interior si NO lleva exterior
             if (matGavExt != null) {
                 piezas.add(pieceConCantoPerimetral("Frente gaveta (Ext)", matGavExt, num, altoFrente, anchoFrente));
-            }
-            if (matGavInt != null) {
+            } else if (matGavInt != null) {
                 piezas.add(pieceConCantoPerimetral("Frente gaveta (Int)", matGavInt, num, altoFrente, anchoFrente));
             }
 
-            // ✅ Caja (depende del tipo)
-            // Si no hay material interior, no se puede fabricar caja (usted puede cambiar esta regla si quiere)
-            if (matGavInt == null) {
-                return piezas; // solo frentes, si aplica
+            // Caja de gaveta (usa material interior; si no se marcó, respalda con el material interno de estructura)
+            String matCaja = (matGavInt != null) ? matGavInt : safeId(b.materialEstructuraId);
+            if (matCaja == null) {
+                return piezas;
             }
 
             switch (b.tipoGaveta) {
-
                 case COCINA -> {
-                    // ✅ Cocina: SOLO piso + frente/atrás (sin laterales)
-                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
-                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matCaja, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matCaja, 1 * num, anchoCaja, fondoCaja));
                 }
 
                 case CLOSET -> {
-                    // ✅ Closet: caja completa
-                    piezas.add(new Piece("Gaveta - Laterales",    matGavInt, 2 * num, altoCaja, fondoCaja));
-                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
-                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Laterales",    matCaja, 2 * num, altoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matCaja, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matCaja, 1 * num, anchoCaja, fondoCaja));
                 }
 
                 case BANO -> {
-                    // ✅ Baño: caja completa (ajuste si necesita refuerzos)
-                    piezas.add(new Piece("Gaveta - Laterales",    matGavInt, 2 * num, altoCaja, fondoCaja));
-                    piezas.add(new Piece("Gaveta - Frente/Atras", matGavInt, 2 * num, altoCaja, anchoCaja));
-                    piezas.add(new Piece("Gaveta - Piso",         matGavInt, 1 * num, anchoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Laterales",    matCaja, 2 * num, altoCaja, fondoCaja));
+                    piezas.add(new Piece("Gaveta - Frente/Atras", matCaja, 2 * num, altoCaja, anchoCaja));
+                    piezas.add(new Piece("Gaveta - Piso",         matCaja, 1 * num, anchoCaja, fondoCaja));
                 }
             }
         }
@@ -188,7 +175,6 @@ public class BoxPieceGenerator {
         if (preferred == null || preferred.trim().isEmpty()) return null;
         return preferred.trim();
     }
-
 
     // Canto al frente: por convención, "frente" lo marcamos en el lado LARGO (largoMm)
     private static Piece pieceConCantoFrontalLargo(String nombre, String materialId, int cantidad, int largoMm, int anchoMm) {
